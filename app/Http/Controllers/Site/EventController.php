@@ -23,7 +23,7 @@ class EventController extends Controller
             $payload['meta'] = json_decode($payload['meta'], true) ?: [];
         }
         $validator = validator($payload, [
-            'event' => ['required', Rule::in(EventRecorder::EVENTS)],
+            'event' => ['required', Rule::in(array_diff(EventRecorder::EVENTS, EventRecorder::STORE_EVENTS))],
             'meta' => ['nullable', 'array'],
             'meta.lesson_id' => ['nullable', 'integer'], 'meta.part' => ['nullable', 'string', 'max:20'],
             'meta.question_id' => ['nullable', 'integer'], 'meta.choice' => ['nullable', 'integer'],

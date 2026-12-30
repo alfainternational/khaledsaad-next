@@ -11,6 +11,7 @@
 <div class="store-layout">
     <article class="article-body">
         @if($product->text('includes'))<h2>{{ $product->isService() ? __('ما الذي ستستلمه') : __('ماذا تحوي الحزمة') }}</h2><ul>@foreach($product->text('includes') as $line)<li>{{ $line }}</li>@endforeach</ul>@endif
+        @if($product->slug === 'pricing-profit-kit')@include('partials.store-sample-pricing')@endif
         {!! \App\Support\Markdown::toHtml($product->text('description'), literalLevels: true) !!}
     </article>
     <aside class="card store-buy" aria-label="{{ __('الشراء') }}">
@@ -27,7 +28,7 @@
             @guest<p class="small muted">{{ __('ستسجّل الدخول أولاً، ليبقى ما تشتريه محفوظاً في حسابك.') }}</p>@endguest
         @else
             <a class="btn btn-primary" href="{{ route('contact', ['product' => $product->slug]) }}">{{ $product->isService() ? __('اطلب الخدمة') : __('اطلب الحزمة') }}</a>
-            <p class="small muted">{{ __('نؤكد التفاصيل بالبريد أولاً، ثم نرسل طلب الدفع.') }}</p>
+            <p class="small muted">{{ __('الدفع الإلكتروني لم يُفعّل بعد. أرسل طلبك دون دفع، وهو لا يلزمك بشيء، وسنرد على بريدك بالخطوة التالية.') }}</p>
         @endif
         <p class="small muted"><a href="{{ route('terms') }}#store-refunds">{{ __('اقرأ سياسة الاسترداد') }}</a></p>
         @if($product->files->isNotEmpty())<h2 class="card-title">{{ __('الملفات') }}</h2>

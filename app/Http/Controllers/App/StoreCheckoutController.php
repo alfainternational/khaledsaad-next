@@ -6,6 +6,7 @@ use App\Domain\Commerce\Services\PayPalClient;
 use App\Domain\Store\Models\StoreOrder;
 use App\Domain\Store\Models\StoreProduct;
 use App\Domain\Store\Services\SettleStoreOrder;
+use App\Domain\Store\Services\StoreFunnel;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\RequestException;
@@ -36,7 +37,7 @@ class StoreCheckoutController extends Controller
         return view('site.store.checkout', ['product' => $product->load('files'), 'paymentsEnabled' => $paypal->isConfigured()]);
     }
 
-    public function store(Request $request, StoreProduct $product, PayPalClient $paypal): RedirectResponse
+    public function store(Request $request, StoreProduct $product, PayPalClient $paypal, StoreFunnel $funnel): RedirectResponse
     {
         abort_unless($product->isPublished(), 404);
         if ($product->ownedBy($request->user())) {
@@ -49,8 +50,10 @@ class StoreCheckoutController extends Controller
             return back()->withErrors(['payment' => 'الدفع عبر PayPal غير مفعّل حالياً. تواصل مع الدعم.']);
         }
 
+        $isTest = config('services.paypal.mode') !== 'live';
+        $funnel->track($request, 'store.checkout', $product);
         $order = StoreOrder::query()
-            ->where('user_id', $request->user()->id)->where('store_product_id', $product->id)
+            ->where('is_test', $isTest)->where('user_id', $request->user()->id)->where('store_product_id', $product->id)
             ->where('status', 'pending')->where('amount', $product->price)->where('currency', $product->currency)
             ->where('locale', app()->getLocale())->where('created_at', '>=', now()->subMinutes(self::REUSE_PENDING_MINUTES))
             ->latest('id')->first()
@@ -58,6 +61,7 @@ class StoreCheckoutController extends Controller
                 'public_id' => (string) Str::uuid(), 'user_id' => $request->user()->id, 'store_product_id' => $product->id,
                 'product_title' => $product->text('title'), 'locale' => app()->getLocale(), 'amount' => $product->price, 'currency' => $product->currency, 'status' => 'pending',
                 'type' => $product->type, 'delivery_days' => $product->delivery_days,
+                'source' => StoreFunnel::source($request), 'is_test' => $isTest,
             ]);
 
         try {

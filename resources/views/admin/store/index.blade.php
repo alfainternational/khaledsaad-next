@@ -19,6 +19,15 @@
         <div class="stat"><b>{{ $stats['refunds'] }}</b><span>طلبات مستردة</span></div>
     </div>
     @if($openServices->isNotEmpty())<div class="card"><h2>طلبات خدمات تنتظر التنفيذ</h2><ul class="list">@foreach($openServices as $o)<li><span>{{ $o->product_title }} · {{ $o->serviceState() }}@if($o->due_at) · {{ $o->due_at->format('Y/m/d') }}@endif</span><a class="text-link" href="{{ route('admin.store.orders.show', $o) }}">افتح الطلب</a></li>@endforeach</ul></div>@endif
+    <div class="card"><x-athar.kicker>آخر 30 يوماً</x-athar.kicker><h2>من المشاهدة إلى المال</h2>
+        <p class="small muted">الزائر يُحسب مرة لكل خطوة في الجلسة الواحدة. زيارات الفريق والروبوتات المعروفة وطلبات الاختبار لا تُحسب. الصافي بالدولار بعد المسترد كاملاً وقبل رسوم PayPal.</p>
+        @foreach(['products' => 'الحزمة أو الخدمة', 'sources' => 'مصدر الزيارة'] as $group => $label)
+        <x-athar.table :caption="$label" class="admin-table"><thead><tr><th>{{ $label }}</th><th>مشاهدون</th><th>طلبات بالرسائل</th><th>بدؤوا الدفع</th><th>دفعوا</th><th>استلموا</th><th>استردوا</th><th>الصافي</th></tr></thead><tbody>
+        @forelse($funnel[$group] as $name => $r)<tr><td><span dir="ltr">{{ $name }}</span></td><td>{{ $r['viewers'] }}</td><td>{{ $r['requests'] }}</td><td>{{ $r['checkouts'] }}</td><td>{{ $r['paid'] }}</td><td>{{ $r['delivered'] }}</td><td>{{ $r['refunded'] }}</td><td>{{ number_format($r['net'] / 100, 2) }}</td></tr>
+        @empty<tr><td colspan="8" class="muted">لا زيارات مسجّلة بعد.</td></tr>@endforelse
+        </tbody></x-athar.table>
+        @endforeach
+    </div>
     <div class="card"><x-athar.kicker>الحزم والخدمات</x-athar.kicker>
         <x-athar.table caption="الحزم" class="admin-table"><thead><tr><th>الحزمة</th><th>السعر</th><th>الملفات</th><th>المبيعات</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>
         @forelse($products as $p)<tr><td><b>{{ $p->title }}</b><br><span dir="ltr" class="small muted">{{ $p->slug }}</span></td><td>{{ $p->priceLabel() }}</td><td>{{ $p->files_count }}</td><td>{{ $p->sales_count }}</td><td>{{ $statusLabels[$p->status] ?? $p->status }}</td><td><a class="text-link" href="{{ route('admin.store.edit', $p->id) }}">تعديل</a></td></tr>
@@ -27,7 +36,7 @@
     </div>
     <div class="card"><x-athar.kicker>آخر 50 طلباً</x-athar.kicker>
         <x-athar.table caption="الطلبات" class="admin-table"><thead><tr><th>رقم الطلب</th><th>الحزمة</th><th>المشتري</th><th>المبلغ</th><th>الحالة</th><th>التنزيلات</th><th>التاريخ</th></tr></thead><tbody>
-        @forelse($orders as $o)<tr><td><span dir="ltr" class="small">{{ $o->public_id }}</span></td><td>{{ $o->product_title }}</td><td><span dir="ltr">{{ $o->user?->email ?? '—' }}</span></td><td>{{ \App\Domain\Store\Models\StoreOrder::money($o->amount, $o->currency) }}</td><td>@if($o->isService() && $o->isPaid())<a class="text-link" href="{{ route('admin.store.orders.show', $o) }}">{{ $o->serviceState() }}</a>@else{{ $orderLabels[$o->status] ?? $o->status }}@endif</td><td>{{ $o->downloads_count }}</td><td>{{ ($o->paid_at ?? $o->created_at)->format('Y/m/d H:i') }}</td></tr>
+        @forelse($orders as $o)<tr><td><span dir="ltr" class="small">{{ $o->public_id }}</span></td><td>{{ $o->product_title }}@if($o->is_test) <span class="small muted">(اختبار)</span>@endif</td><td><span dir="ltr">{{ $o->user?->email ?? '—' }}</span></td><td>{{ \App\Domain\Store\Models\StoreOrder::money($o->amount, $o->currency) }}</td><td>@if($o->isService() && $o->isPaid())<a class="text-link" href="{{ route('admin.store.orders.show', $o) }}">{{ $o->serviceState() }}</a>@else{{ $orderLabels[$o->status] ?? $o->status }}@endif</td><td>{{ $o->downloads_count }}</td><td>{{ ($o->paid_at ?? $o->created_at)->format('Y/m/d H:i') }}</td></tr>
         @empty<tr><td colspan="7" class="muted" style="padding:24px">لا طلبات بعد.</td></tr>@endforelse
         </tbody></x-athar.table>
     </div>

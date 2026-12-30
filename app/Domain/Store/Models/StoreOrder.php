@@ -18,7 +18,7 @@ class StoreOrder extends Model
     protected function casts(): array
     {
         return [
-            'amount' => 'integer', 'payload' => 'array', 'downloads_count' => 'integer', 'delivery_days' => 'integer',
+            'is_test' => 'boolean', 'amount' => 'integer', 'payload' => 'array', 'downloads_count' => 'integer', 'delivery_days' => 'integer',
             'brief' => 'encrypted:array', 'brief_at' => 'datetime', 'due_at' => 'datetime', 'delivered_at' => 'datetime',
             'paid_at' => 'datetime', 'refunded_at' => 'datetime', 'last_downloaded_at' => 'datetime',
         ];

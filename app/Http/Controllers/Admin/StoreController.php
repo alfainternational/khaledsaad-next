@@ -6,6 +6,7 @@ use App\Domain\Commerce\Services\PayPalClient;
 use App\Domain\Store\Models\StoreOrder;
 use App\Domain\Store\Models\StoreProduct;
 use App\Domain\Store\Models\StoreProductFile;
+use App\Domain\Store\Services\StoreFunnel;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,22 +24,23 @@ class StoreController extends Controller
 
     private const EXTENSIONS = 'pdf,zip,docx,xlsx,pptx,csv,txt,md,png,jpg,jpeg';
 
-    public function index(Request $request, PayPalClient $paypal): View
+    public function index(Request $request, PayPalClient $paypal, StoreFunnel $funnel): View
     {
         $this->authorizeRole($request);
 
         return view('admin.store.index', [
-            'products' => StoreProduct::query()->withCount(['files', 'orders as sales_count' => fn ($q) => $q->where('status', 'paid')])
+            'products' => StoreProduct::query()->withCount(['files', 'orders as sales_count' => fn ($q) => $q->where('status', 'paid')->where('is_test', false)])
                 ->orderBy('position')->orderBy('id')->get(),
             'orders' => StoreOrder::query()->with('user')->latest('id')->limit(50)->get(),
             'openServices' => StoreOrder::query()->where('type', 'service')->where('status', 'paid')->whereNull('delivered_at')->orderByRaw('due_at is null')->orderBy('due_at')->get(),
             'paypalConfigured' => $paypal->isConfigured(),
             'paypalMode' => config('services.paypal.mode') === 'live' ? 'live' : 'sandbox',
+            'funnel' => $funnel->report(),
             'stats' => [
                 'published' => StoreProduct::query()->where('status', 'published')->count(),
-                'sales' => StoreOrder::query()->where('status', 'paid')->count(),
-                'revenue' => (int) StoreOrder::query()->where('status', 'paid')->where('currency', 'USD')->sum('amount'),
-                'refunds' => StoreOrder::query()->where('status', 'refunded')->count(),
+                'sales' => StoreOrder::query()->where('is_test', false)->where('status', 'paid')->count(),
+                'revenue' => (int) StoreOrder::query()->where('is_test', false)->where('status', 'paid')->where('currency', 'USD')->sum('amount'),
+                'refunds' => StoreOrder::query()->where('is_test', false)->where('status', 'refunded')->count(),
             ],
         ]);
     }

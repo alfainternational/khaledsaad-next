@@ -16,8 +16,11 @@ class EventRecorder
         'lesson.whatif_used', 'asset.saved', 'asset.copied', 'asset.downloaded', 'question.answered', 'template.downloaded',
         'assessment.started', 'assessment.completed', 'checkin.committed', 'checkin.recorded', 'coach.asked', 'report.sent', 'lesson.completed',
         'home.first_step', 'visit.tool', 'tool.generated', 'tool.enhanced', 'asset.shared', 'calculator.used', 'simulator.used', 'panel.used', 'studio.used', 'reader.used', 'reader.applied', 'watch.added',
-        'visit.article',
+        'visit.article', ...self::STORE_EVENTS,
     ];
+
+    /** Recorded by the server only: a browser must not be able to inflate the sales report. */
+    public const STORE_EVENTS = ['store.viewed', 'store.requested', 'store.checkout'];
 
     public static function sessionToken(Request $request): string
     {

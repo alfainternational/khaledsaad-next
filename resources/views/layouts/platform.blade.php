@@ -109,7 +109,7 @@
 </div>@endif
 <x-athar.currency-picker />
 <nav class="footer-social" aria-label="{{ __('تابع أثر') }}"><span>{{ __('تابع أثر') }}</span>@foreach(config('platform.social') as $socialName => $socialUrl)<a href="{{ $socialUrl }}" rel="me noopener" target="_blank">{{ __($socialName) }}</a>@endforeach</nav>
-<div class="footer-bottom"><span>© {{ date('Y') }} {{ __('أثر — خالد سعد') }}</span><span>{{ $en ? 'Charged in US dollars through PayPal.' : 'محتوى عربي أصيل ومصادر عالمية مُراجعة.' }}</span></div></div></footer>
+<div class="footer-bottom"><span>© {{ date('Y') }} {{ __('أثر — خالد سعد') }}</span><span>{{ $en ? 'Prices are set in US dollars.' : 'محتوى عربي أصيل ومصادر عالمية مُراجعة.' }}</span></div></div></footer>
 @endif
 <script nonce="{{ $cspNonce }}">
 (function(){

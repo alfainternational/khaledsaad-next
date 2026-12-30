@@ -36,7 +36,7 @@ class StoreProductFile extends Model
     public function humanSize(): string
     {
         return $this->bytes >= 1048576
-            ? number_format($this->bytes / 1048576, 1).' م.ب'
-            : number_format(max(1, (int) round($this->bytes / 1024))).' ك.ب';
+            ? number_format($this->bytes / 1048576, 1).' '.__('م.ب')
+            : number_format(max(1, (int) round($this->bytes / 1024))).' '.__('ك.ب');
     }
 }

@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureStaff;
 use App\Http\Middleware\ImpersonationGuard;
 use App\Http\Middleware\RedirectLegacyUrls;
+use App\Http\Middleware\RememberVisitSource;
 use App\Http\Middleware\RequestContext;
 use App\Http\Middleware\RedirectUntranslatedPages;
 use App\Http\Middleware\SecurityHeaders;
@@ -22,7 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SetSiteLocale::class);
         $middleware->append(RequestContext::class);
         $middleware->append(RedirectLegacyUrls::class);
-        $middleware->web(prepend: [RedirectUntranslatedPages::class], append: [SecurityHeaders::class, ImpersonationGuard::class]);
+        $middleware->web(prepend: [RedirectUntranslatedPages::class], append: [RememberVisitSource::class, SecurityHeaders::class, ImpersonationGuard::class]);
         $middleware->encryptCookies(except: [LocalPrice::TIMEZONE_COOKIE]);
         $middleware->alias(['staff' => EnsureStaff::class]);
         $middleware->validateCsrfTokens(except: ['webhooks/paypal']);
