@@ -3,10 +3,14 @@
 namespace App\Http\Controllers\App;
 
 use App\Domain\Store\Models\StoreOrder;
+use App\Domain\Store\Models\StoreOrderFile;
 use App\Domain\Store\Models\StoreProductFile;
 use App\Http\Controllers\Controller;
+use App\Mail\StoreServiceNotice;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -18,16 +22,54 @@ class PurchaseController extends Controller
     {
         return view('app.purchases.index', [
             'orders' => StoreOrder::query()->where('user_id', $request->user()->id)->whereIn('status', ['paid', 'refunded'])
-                ->with('product.files')->latest('paid_at')->get(),
+                ->with('product.files', 'deliveries')->latest('paid_at')->get(),
         ]);
     }
 
     public function download(Request $request, StoreOrder $order, StoreProductFile $file): StreamedResponse
     {
         abort_unless(
-            $order->user_id === $request->user()->id && $order->isPaid() && $file->store_product_id === $order->store_product_id,
+            $order->user_id === $request->user()->id && $order->isPaid() && ! $order->isService() && $file->store_product_id === $order->store_product_id,
             404,
         );
+
+        return $this->send($order, $file);
+    }
+
+    public function delivery(Request $request, StoreOrder $order, StoreOrderFile $file): StreamedResponse
+    {
+        abort_unless($order->user_id === $request->user()->id && $order->isPaid() && $file->store_order_id === $order->id, 404);
+
+        return $this->send($order, $file);
+    }
+
+    /** The answers start the delivery clock, so they are accepted once. */
+    public function brief(Request $request, StoreOrder $order): RedirectResponse
+    {
+        abort_unless($order->user_id === $request->user()->id && $order->isPaid() && $order->isService(), 404);
+        if ($order->brief_at) {
+            return back()->with('info', 'وصلتنا إجاباتك من قبل. لأي إضافة تواصل معنا برقم الطلب.');
+        }
+        $questions = array_values($order->product->questions ?? []);
+        $data = $request->validate(
+            ['answers' => ['required', 'array', 'size:'.count($questions)], 'answers.*' => ['required', 'string', 'max:3000']],
+            ['answers.*.required' => 'أجب عن كل الأسئلة. اكتب «لا يوجد» إن لم ينطبق السؤال.', 'answers.*.max' => 'الإجابة أطول من 3000 حرف.'],
+        );
+        $due = now()->addWeekdays($order->delivery_days ?? 7)->endOfDay();
+        $order->update([
+            'brief' => array_map(fn ($q, $i) => ['q' => $q, 'a' => (string) ($data['answers'][$i] ?? '')], $questions, array_keys($questions)),
+            'brief_at' => now(), 'due_at' => $due,
+        ]);
+        rescue(fn () => Mail::to(config('platform.support_email'))->queue(new StoreServiceNotice(
+            'طلب خدمة جاهز للتنفيذ: '.$order->product_title, 'أجاب المشتري عن الأسئلة. آخر موعد للتسليم: '.$due->format('Y/m/d').'.',
+            'افتح الطلب', route('admin.store.orders.show', $order), $order->public_id,
+        )));
+
+        return back()->with('status', 'وصلتنا إجاباتك. موعد التسليم: '.$due->format('Y/m/d').'.');
+    }
+
+    private function send(StoreOrder $order, StoreProductFile|StoreOrderFile $file): StreamedResponse
+    {
         $disk = Storage::disk(StoreProductFile::DISK);
         if (! $disk->exists($file->path)) {
             Log::error('store.file.missing', ['file' => $file->id, 'order' => $order->public_id]);

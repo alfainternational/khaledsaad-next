@@ -17,7 +17,7 @@ use Illuminate\View\View;
 /** إدارة المتجر — /admin/store: الحزم وملفاتها وحالتها وآخر الطلبات. كل تغيير يُسجَّل في التدقيق. */
 class StoreController extends Controller
 {
-    private const ROLES = ['finance', 'admin', 'super_admin'];
+    public const ROLES = ['finance', 'admin', 'super_admin'];
 
     private const MAX_FILE_KB = 102400;
 
@@ -31,6 +31,7 @@ class StoreController extends Controller
             'products' => StoreProduct::query()->withCount(['files', 'orders as sales_count' => fn ($q) => $q->where('status', 'paid')])
                 ->orderBy('position')->orderBy('id')->get(),
             'orders' => StoreOrder::query()->with('user')->latest('id')->limit(50)->get(),
+            'openServices' => StoreOrder::query()->where('type', 'service')->where('status', 'paid')->whereNull('delivered_at')->orderByRaw('due_at is null')->orderBy('due_at')->get(),
             'paypalConfigured' => $paypal->isConfigured(),
             'paypalMode' => config('services.paypal.mode') === 'live' ? 'live' : 'sandbox',
             'stats' => [
@@ -87,7 +88,10 @@ class StoreController extends Controller
     {
         $this->authorizeRole($request);
         $status = $request->validate(['status' => ['required', Rule::in(StoreProduct::STATUSES)]])['status'];
-        if ($status === 'published' && ! $product->files()->exists()) {
+        if ($status === 'published' && $product->isService() && (! $product->delivery_days || ! $product->questions)) {
+            return back()->withErrors(['status' => 'حدد مدة التسليم وأسئلة المشتري قبل نشر الخدمة.']);
+        }
+        if ($status === 'published' && ! $product->isService() && ! $product->files()->exists()) {
             return back()->withErrors(['status' => 'لا يمكن نشر حزمة بلا ملفات: المشتري سيدفع ولن يجد ما ينزّله.']);
         }
         DB::transaction(function () use ($request, $product, $status): void {
@@ -132,8 +136,7 @@ class StoreController extends Controller
         try {
             DB::transaction(function () use ($request, $product, $upload, $path): void {
                 $file = $product->files()->create([
-                    // The download header cannot carry separators or control characters.
-                    'name' => mb_substr((string) preg_replace('/[\/\\\\\x00-\x1F\x7F]+/u', '-', $upload->getClientOriginalName()), -180),
+                    'name' => StoreProductFile::safeName($upload->getClientOriginalName()),
                     'path' => $path, 'mime' => $upload->getMimeType() ?: 'application/octet-stream', 'bytes' => $upload->getSize(),
                 ]);
                 $this->audit($request, 'store.file_added', $product, ['file' => $file->name, 'bytes' => $file->bytes]);
@@ -173,12 +176,21 @@ class StoreController extends Controller
             'includes' => ['nullable', 'string', 'max:4000'],
             'price' => ['required', 'decimal:0,2', 'min:1', 'max:10000'],
             'position' => ['nullable', 'integer', 'min:0', 'max:10000'],
+            'type' => ['sometimes', Rule::in(StoreProduct::TYPES)],
+            'delivery_days' => ['nullable', 'integer', 'min:1', 'max:60'],
+            'max_open' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'questions' => ['nullable', 'string', 'max:4000'],
         ], ['slug.regex' => 'الرابط بحروف إنجليزية صغيرة وأرقام وشرطات فقط.', 'price.min' => 'أقل سعر دولار واحد.']);
 
+        $lines = fn (string $key): array => array_values(array_filter(array_map('trim', preg_split('/\R/u', $data[$key] ?? '') ?: []), fn ($line) => $line !== ''));
+        $type = $product->type ?? $data['type'] ?? 'pack'; // fixed after creation: orders depend on it
+
         return [
+            'type' => $type,
+            'questions' => $type === 'service' ? $lines('questions') : null,
             'price' => PayPalClient::toMinor((string) $data['price']),
             'position' => (int) ($data['position'] ?? 0),
-            'includes' => array_values(array_filter(array_map('trim', preg_split('/\R/u', $data['includes'] ?? '') ?: []), fn ($line) => $line !== '')),
+            'includes' => $lines('includes'),
         ] + $data;
     }
 

@@ -16,6 +16,12 @@
         <div class="field"><label for="summary">الملخص</label><textarea class="input" id="summary" name="summary" rows="2" maxlength="300" required>{{ old('summary', $product->summary) }}</textarea><span class="hint">يظهر في بطاقة الحزمة ونتائج البحث.</span></div>
         <div class="field"><label for="includes">محتويات الحزمة</label><textarea class="input" id="includes" name="includes" rows="5" maxlength="4000">{{ old('includes', implode("\n", $product->includes ?? [])) }}</textarea><span class="hint">بند في كل سطر.</span></div>
         <div class="field"><label for="description">الوصف (Markdown)</label><textarea class="input" id="description" name="description" rows="12" maxlength="20000" required>{{ old('description', $product->description) }}</textarea></div>
+        @if(! $product->exists)<div class="field"><label for="type">النوع</label><select class="input" id="type" name="type"><option value="pack">حزمة ملفات</option><option value="service" @selected(old('type') === 'service')>خدمة ننفذها</option></select><span class="hint">لا يتغير بعد الحفظ.</span></div>@endif
+        @if(! $product->exists || $product->isService())
+        <div class="field"><label for="delivery_days">مدة التسليم بأيام العمل (للخدمات)</label><input class="input" type="number" min="1" max="60" id="delivery_days" name="delivery_days" value="{{ old('delivery_days', $product->delivery_days) }}"></div>
+        <div class="field"><label for="max_open">أقصى عدد طلبات مفتوحة (للخدمات)</label><input class="input" type="number" min="1" max="100" id="max_open" name="max_open" value="{{ old('max_open', $product->max_open) }}"><span class="hint">يتوقف البيع عند بلوغه، ويعود بعد التسليم.</span></div>
+        <div class="field"><label for="questions">أسئلة المشتري بعد الدفع (للخدمات)</label><textarea class="input" id="questions" name="questions" rows="6" maxlength="4000">{{ old('questions', implode("\n", $product->questions ?? [])) }}</textarea><span class="hint">سؤال في كل سطر.</span></div>
+        @endif
         <div class="field"><label for="position">الترتيب</label><input class="input" type="number" min="0" max="10000" id="position" name="position" value="{{ old('position', $product->position ?? 0) }}"></div>
         <div class="row"><button class="btn btn-primary" type="submit">{{ $product->exists ? 'حفظ التعديلات' : 'حفظ كمسودة' }}</button></div>
     </form>

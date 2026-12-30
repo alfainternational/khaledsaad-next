@@ -5,18 +5,20 @@ namespace App\Domain\Store\Models;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** طلب شراء حزمة. Title, amount and currency are snapshots: later edits to the product never change a sale. */
 class StoreOrder extends Model
 {
     protected $guarded = [];
 
-    protected $hidden = ['payload'];
+    protected $hidden = ['payload', 'brief'];
 
     protected function casts(): array
     {
         return [
-            'amount' => 'integer', 'payload' => 'array', 'downloads_count' => 'integer',
+            'amount' => 'integer', 'payload' => 'array', 'downloads_count' => 'integer', 'delivery_days' => 'integer',
+            'brief' => 'encrypted:array', 'brief_at' => 'datetime', 'due_at' => 'datetime', 'delivered_at' => 'datetime',
             'paid_at' => 'datetime', 'refunded_at' => 'datetime', 'last_downloaded_at' => 'datetime',
         ];
     }
@@ -34,6 +36,28 @@ class StoreOrder extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(StoreProduct::class, 'store_product_id');
+    }
+
+    public function deliveries(): HasMany
+    {
+        return $this->hasMany(StoreOrderFile::class)->orderBy('id');
+    }
+
+    public function isService(): bool
+    {
+        return $this->type === 'service';
+    }
+
+    public function serviceState(): string
+    {
+        return match (true) {
+            $this->status === 'refunded' => 'استُرد المبلغ',
+            ! $this->isPaid() => 'بانتظار الدفع',
+            $this->delivered_at !== null => 'سُلّم الطلب',
+            $this->brief_at === null => 'بانتظار إجابات المشتري',
+            $this->due_at?->isPast() === true => 'تأخر التسليم',
+            default => 'قيد التنفيذ',
+        };
     }
 
     public function isPaid(): bool

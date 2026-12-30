@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Cache;
 /** حزمة محتوى رقمية تُباع مرة واحدة. Prices are stored in minor units. */
 class StoreProduct extends Model
 {
+    public const TYPES = ['pack', 'service'];
+
     public const STATUSES = ['draft', 'published', 'archived'];
 
     private const ANY_PUBLISHED_KEY = 'store:any_published';
@@ -26,7 +28,7 @@ class StoreProduct extends Model
 
     protected function casts(): array
     {
-        return ['includes' => 'array', 'price' => 'integer', 'position' => 'integer', 'published_at' => 'datetime'];
+        return ['includes' => 'array', 'price' => 'integer', 'position' => 'integer', 'delivery_days' => 'integer', 'max_open' => 'integer', 'questions' => 'array', 'published_at' => 'datetime'];
     }
 
     public function getRouteKeyName(): string
@@ -54,8 +56,25 @@ class StoreProduct extends Model
         return $this->status === 'published';
     }
 
+    public function isService(): bool
+    {
+        return $this->type === 'service';
+    }
+
+    /** Selling more work than can be delivered on time is taking money for a promise we would break. */
+    public function hasCapacity(): bool
+    {
+        return ! $this->isService() || $this->max_open === null
+            || $this->orders()->where('status', 'paid')->whereNull('delivered_at')->count() < $this->max_open;
+    }
+
+    /** A pack is owned for good; a service only blocks a second purchase while the first is still open. */
     public function ownedBy(?User $user): bool
     {
+        if ($this->isService()) {
+            return $user !== null && $this->orders()->where('user_id', $user->id)->where('status', 'paid')->whereNull('delivered_at')->exists();
+        }
+
         return $user !== null && $this->orders()->where('user_id', $user->id)->where('status', 'paid')->exists();
     }
 

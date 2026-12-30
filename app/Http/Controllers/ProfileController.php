@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Store\Models\StoreOrder;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,6 +48,9 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+
+        // The sale record stays for accounting; what the buyer told us about their business does not.
+        StoreOrder::query()->where('user_id', $user->id)->update(['brief' => null]);
 
         Auth::logout();
 

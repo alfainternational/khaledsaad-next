@@ -22,6 +22,12 @@ class StoreProductFile extends Model
         return $this->belongsTo(StoreProduct::class, 'store_product_id');
     }
 
+    /** The download header cannot carry separators or control characters. */
+    public static function safeName(string $name): string
+    {
+        return mb_substr((string) preg_replace('/[\/\\\\\x00-\x1F\x7F]+/u', '-', $name), -180);
+    }
+
     public function extension(): string
     {
         return strtoupper(pathinfo($this->name, PATHINFO_EXTENSION));

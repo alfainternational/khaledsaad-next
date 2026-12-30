@@ -38,9 +38,9 @@ class PlanController extends Controller
             'plans' => $plans, 'payments' => $payments, 'subscriptions' => $subscriptions,
             'stats' => [
                 'payments' => DB::table('payments')->count(),
-                'paid' => DB::table('payments')->where('status', 'paid')->count(),
+                'paid' => DB::table('payments')->where('status', 'succeeded')->count(),
                 'active' => DB::table('subscriptions')->where('status', 'active')->count(),
-                'revenue' => (int) DB::table('payments')->where('status', 'paid')->sum('amount'),
+                'revenue' => (int) DB::table('payments')->where('status', 'succeeded')->sum('amount'),
             ],
         ]);
     }

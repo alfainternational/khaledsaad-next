@@ -125,6 +125,9 @@ class PayPalCheckoutTest extends TestCase
         $this->actingAs($user)->get('/app/billing/paypal/return?token=PP-2')->assertRedirect('/app/billing')->assertSessionHas('status');
 
         $this->assertDatabaseHas('payments', ['provider_payment_id' => 'CAP-2', 'provider' => 'paypal', 'amount' => 1300, 'currency' => 'USD', 'status' => 'succeeded']);
+        // The admin pages must count the status the settlement actually writes.
+        $this->actingAs(User::factory()->create(['platform_role' => 'admin']))->get('/admin/plans')->assertOk()
+            ->assertViewHas('stats', fn ($stats) => $stats['paid'] === 1 && $stats['revenue'] === 1300);
         $this->assertDatabaseHas('orders', ['public_id' => 'order-2', 'status' => 'paid']);
         $this->assertDatabaseHas('subscriptions', ['workspace_id' => $workspace->id, 'plan' => 'pro', 'status' => 'active', 'provider' => 'paypal']);
         $this->assertSame(100, app(CreditLedger::class)->balance($workspace));

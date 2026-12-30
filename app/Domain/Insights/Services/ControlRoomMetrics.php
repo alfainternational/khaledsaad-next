@@ -137,7 +137,7 @@ class ControlRoomMetrics
         $aiRuns = DB::table('tool_runs')->join('tools', 'tools.id', '=', 'tool_runs.tool_id')->where('tool_runs.used_credits', '>', 0)->where('tool_runs.created_at', '>=', $since)->where('tool_runs.status', 'completed');
         $runs = (clone $aiRuns)->count();
         $credits = (int) (clone $aiRuns)->sum('tool_runs.used_credits');
-        $revenue = (int) DB::table('payments')->where('status', 'paid')->where('created_at', '>=', $since)->sum('amount');
+        $revenue = (int) DB::table('payments')->where('status', 'succeeded')->where('created_at', '>=', $since)->sum('amount');
         $saved = DB::table('tool_outputs')->where('created_at', '>=', $since)->count();
         // The most expensive tool of the period = the one that consumed the most credits; its save rate tells whether that spend ends in kept assets.
         $topTool = DB::table('tool_runs')->join('tools', 'tools.id', '=', 'tool_runs.tool_id')->where('tool_runs.created_at', '>=', $since)->where('tool_runs.used_credits', '>', 0)

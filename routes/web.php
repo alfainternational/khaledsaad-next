@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\PlanController;
 use App\Http\Controllers\Admin\RedirectsController;
 use App\Http\Controllers\Admin\SourcesController;
 use App\Http\Controllers\Admin\StoreController as AdminStoreController;
+use App\Http\Controllers\Admin\StoreOrderController as AdminStoreOrderController;
 use App\Http\Controllers\Admin\TaxonomyController;
 use App\Http\Controllers\Admin\ToolStudioController;
 use App\Http\Controllers\Admin\UsersController;
@@ -163,6 +164,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/app/store/{product}/checkout', [StoreCheckoutController::class, 'store'])->middleware('throttle:checkout')->name('app.store.checkout.store');
     Route::get('/app/purchases', [PurchaseController::class, 'index'])->name('app.purchases.index');
     Route::get('/app/purchases/{order}/files/{file}', [PurchaseController::class, 'download'])->whereNumber('file')->name('app.purchases.download');
+    Route::get('/app/purchases/{order}/deliveries/{file}', [PurchaseController::class, 'delivery'])->whereNumber('file')->name('app.purchases.delivery');
+    Route::post('/app/purchases/{order}/brief', [PurchaseController::class, 'brief'])->middleware('throttle:checkout')->name('app.purchases.brief');
     Route::get('/app/projects/{project}/plan', [ProjectController::class, 'plan'])->name('app.projects.plan');
     Route::post('/app/tools/{tool}/run', [ToolRunController::class, 'store'])->middleware('throttle:ai')->name('app.tools.run');
     Route::post('/app/tools/{tool}/panel', [MarketPanelController::class, 'store'])->middleware('throttle:ai')->name('app.tools.panel');
@@ -240,6 +243,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/admin/plans', [PlanController::class, 'index'])->name('admin.plans.index');
         // متجر الحزم الرقمية.
         Route::get('/admin/store', [AdminStoreController::class, 'index'])->name('admin.store.index');
+        Route::get('/admin/store/orders/{order}', [AdminStoreOrderController::class, 'show'])->name('admin.store.orders.show');
+        Route::post('/admin/store/orders/{order}/deliver', [AdminStoreOrderController::class, 'deliver'])->name('admin.store.orders.deliver');
         Route::get('/admin/store/create', [AdminStoreController::class, 'create'])->name('admin.store.create');
         Route::post('/admin/store', [AdminStoreController::class, 'store'])->name('admin.store.store');
         Route::get('/admin/store/{product:id}', [AdminStoreController::class, 'edit'])->whereNumber('product')->name('admin.store.edit');

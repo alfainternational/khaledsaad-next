@@ -27,7 +27,10 @@ class StoreCheckoutController extends Controller
     {
         abort_unless($product->isPublished(), 404);
         if ($product->ownedBy($request->user())) {
-            return $this->alreadyOwned();
+            return $this->alreadyOwned($product);
+        }
+        if (! $product->hasCapacity()) {
+            return $this->full($product);
         }
 
         return view('site.store.checkout', ['product' => $product->load('files'), 'paymentsEnabled' => $paypal->isConfigured()]);
@@ -37,7 +40,10 @@ class StoreCheckoutController extends Controller
     {
         abort_unless($product->isPublished(), 404);
         if ($product->ownedBy($request->user())) {
-            return $this->alreadyOwned();
+            return $this->alreadyOwned($product);
+        }
+        if (! $product->hasCapacity()) {
+            return $this->full($product);
         }
         if (! $paypal->isConfigured()) {
             return back()->withErrors(['payment' => 'الدفع عبر PayPal غير مفعّل حالياً. تواصل مع الدعم.']);
@@ -51,6 +57,7 @@ class StoreCheckoutController extends Controller
             ?? StoreOrder::query()->create([
                 'public_id' => (string) Str::uuid(), 'user_id' => $request->user()->id, 'store_product_id' => $product->id,
                 'product_title' => $product->title, 'amount' => $product->price, 'currency' => $product->currency, 'status' => 'pending',
+                'type' => $product->type, 'delivery_days' => $product->delivery_days,
             ]);
 
         try {
@@ -77,7 +84,7 @@ class StoreCheckoutController extends Controller
             return $purchases->withErrors(['payment' => 'استُرد مبلغ هذا الطلب من قبل.']);
         }
         if ($order->isPaid()) {
-            return $purchases->with('status', 'تم تأكيد الدفع. ملفاتك جاهزة للتنزيل.');
+            return $purchases->with('status', $this->paidMessage($order));
         }
 
         try {
@@ -100,7 +107,7 @@ class StoreCheckoutController extends Controller
             return $purchases->withErrors(['payment' => 'الدفعة لا تطابق الطلب. تواصل مع الدعم برقم الطلب '.$order->public_id]);
         }
 
-        return $purchases->with('status', 'تم الدفع. ملفاتك جاهزة للتنزيل.');
+        return $purchases->with('status', $this->paidMessage($order));
     }
 
     public function paypalCancel(Request $request): RedirectResponse
@@ -121,8 +128,19 @@ class StoreCheckoutController extends Controller
         return StoreOrder::query()->where('provider_checkout_id', $token)->where('user_id', $request->user()->id)->firstOrFail();
     }
 
-    private function alreadyOwned(): RedirectResponse
+    private function paidMessage(StoreOrder $order): string
     {
-        return redirect()->route('app.purchases.index')->with('info', 'هذه الحزمة ضمن مشترياتك. نزّلها من هنا متى شئت.');
+        return $order->isService() ? 'تم الدفع. أجب عن الأسئلة أدناه لنبدأ العمل.' : 'تم الدفع. ملفاتك جاهزة للتنزيل.';
+    }
+
+    private function full(StoreProduct $product): RedirectResponse
+    {
+        return redirect()->route('store.show', $product)->with('info', 'اكتمل عدد الطلبات التي نستطيع تنفيذها الآن. عُد بعد أيام أو تواصل معنا.');
+    }
+
+    private function alreadyOwned(StoreProduct $product): RedirectResponse
+    {
+        return redirect()->route('app.purchases.index')->with('info', $product->isService()
+            ? 'لديك طلب مفتوح لهذه الخدمة. تابعه من هنا.' : 'هذه الحزمة ضمن مشترياتك. نزّلها من هنا متى شئت.');
     }
 }

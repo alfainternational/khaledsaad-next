@@ -23,6 +23,7 @@ class StoreController extends Controller
         return view('site.store.show', [
             'product' => $product->load('files'),
             'owned' => $product->ownedBy($request->user()),
+            'hasCapacity' => $product->hasCapacity(),
             'paymentsEnabled' => $paypal->isConfigured(),
         ]);
     }
