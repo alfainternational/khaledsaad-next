@@ -95,9 +95,20 @@ class StoreTest extends TestCase
         $this->get(route('app.store.checkout', $product))->assertRedirect(route('login'));
 
         config()->set('services.paypal.client_id', null);
-        $this->get(route('store.show', $product))->assertSee('الشراء غير متاح حالياً');
+        $this->get(route('store.show', $product))->assertSee(route('contact', ['product' => $product->slug]));
         $this->actingAs(User::factory()->create())->post(route('app.store.checkout.store', $product))->assertSessionHasErrors('payment');
         $this->assertDatabaseCount('store_orders', 0);
+    }
+
+    public function test_without_payments_the_contact_form_takes_a_request_for_published_products_only(): void
+    {
+        $product = $this->product(['title' => 'مراجعة صفحة']);
+        $draft = $this->product(['title' => 'منتج مخفي', 'status' => 'draft']);
+
+        $this->get(route('contact', ['product' => $product->slug]))->assertOk()->assertSee('طلب: مراجعة صفحة')->assertSee('أريد طلب «مراجعة صفحة»');
+        $this->get(route('contact', ['product' => $draft->slug]))->assertOk()->assertDontSee('منتج مخفي');
+        $this->get('/contact?product[]=x')->assertOk()->assertDontSee('طلب:');
+        $this->get(route('contact'))->assertOk()->assertDontSee('أريد طلب');
     }
 
     public function test_checkout_sends_the_server_side_price_and_reuses_a_fresh_pending_order(): void

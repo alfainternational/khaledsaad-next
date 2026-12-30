@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Site;
 
+use App\Domain\Store\Models\StoreProduct;
 use App\Domain\Support\Models\ContactMessage;
 use App\Http\Controllers\Controller;
 use App\Mail\ContactMessage as ContactMessageMail;
@@ -9,12 +10,22 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 class PageController extends Controller
 {
     public function pricing()
     {
         return view('site.pricing', ['plan' => DB::table('plans')->where('slug', 'pro')->where('is_active', true)->first()]);
+    }
+
+    /** نموذج التواصل؛ ‎?product=‎ يملأ طلب منتج منشور ما دام الدفع المباشر غير مفعّل. */
+    public function contactForm(Request $request): View
+    {
+        $slug = $request->query('product');
+        $product = is_string($slug) ? StoreProduct::published()->where('slug', $slug)->first() : null;
+
+        return view('site.contact', ['product' => $product]);
     }
 
     /**

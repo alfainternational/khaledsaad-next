@@ -112,7 +112,7 @@ Route::get('/pricing', [PageController::class, 'pricing'])->name('pricing');
 // متجر الحزم الرقمية: التصفح عام، والشراء والتنزيل بحساب موثّق.
 Route::get('/store', [StoreController::class, 'index'])->name('store.index');
 Route::get('/store/{product}', [StoreController::class, 'show'])->name('store.show');
-Route::view('/contact', 'site.contact')->name('contact');
+Route::get('/contact', [PageController::class, 'contactForm'])->name('contact');
 Route::post('/contact', [PageController::class, 'contact'])->middleware('throttle:contact')->name('contact.store');
 Route::view('/privacy', 'site.privacy')->name('privacy');
 Route::view('/terms', 'site.terms')->name('terms');

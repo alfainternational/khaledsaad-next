@@ -26,8 +26,8 @@
             <a class="btn btn-primary" href="{{ route('app.store.checkout', $product) }}">{{ $product->isService() ? 'اطلب الخدمة' : 'اشترِ الحزمة' }}</a>
             @guest<p class="small muted">ستسجّل الدخول أولاً، ليبقى ما تشتريه محفوظاً في حسابك.</p>@endguest
         @else
-            <p class="small">الشراء غير متاح حالياً.</p>
-            <a class="btn btn-secondary" href="{{ route('contact') }}">تواصل معنا</a>
+            <a class="btn btn-primary" href="{{ route('contact', ['product' => $product->slug]) }}">{{ $product->isService() ? 'اطلب الخدمة' : 'اطلب الحزمة' }}</a>
+            <p class="small muted">نؤكد التفاصيل بالبريد أولاً، ثم نرسل طلب الدفع.</p>
         @endif
         <p class="small muted"><a href="{{ route('terms') }}#store-refunds">سياسة الاسترداد</a></p>
         @if($product->files->isNotEmpty())<h2 class="card-title">الملفات</h2>
