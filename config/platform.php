@@ -8,6 +8,13 @@ return [
     'primary_host' => env('PLATFORM_PRIMARY_HOST', 'khaledsaad.net'),
     'locale' => env('PLATFORM_LOCALE', 'ar'),
     'support_email' => env('PLATFORM_SUPPORT_EMAIL', 'hello@khaledsaad.net'),
+    // حسابات أثر الرسمية: تظهر في التذييل وفي sameAs. لا يُضاف حساب قبل إنشائه فعلًا.
+    'social' => [
+        'يوتيوب' => 'https://www.youtube.com/@atharkhaledsaad',
+        'فيسبوك' => 'https://www.facebook.com/atharkhaledsaad',
+        'لينكد إن' => 'https://www.linkedin.com/company/atharkhaledsaad',
+        'قناة واتساب' => 'https://whatsapp.com/channel/0029VbEwdSu2P59iWuFyDE1d',
+    ],
     'backup_marker' => env('PLATFORM_BACKUP_MARKER'),
     // Minimum distinct learners before a behaviour pattern becomes a quality signal (blueprint §6.1).
     'quality_min_sample' => (int) env('PLATFORM_QUALITY_MIN_SAMPLE', 5),

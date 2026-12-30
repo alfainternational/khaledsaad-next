@@ -85,6 +85,7 @@
 <form class="newsletter" action="{{ route('newsletter.store') }}" method="post" data-newsletter>@csrf<label class="sr-only" for="footer-email">البريد الإلكتروني للنشرة</label><input id="footer-email" name="email" type="email" placeholder="بريدك لنشرة أسبوعية: فكرة، تطبيق، أداة" autocomplete="email" required><input class="sr-only" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn btn-primary" type="submit">انضم</button></form>
 <p class="newsletter-status" data-newsletter-status role="status" @if(! session('newsletter') && ! $errors->has('email')) hidden @endif>{{ session('newsletter') ?: $errors->first('email') }}</p>
 </div>
+<nav class="footer-social" aria-label="تابع أثر"><span>تابع أثر</span>@foreach(config('platform.social') as $socialName => $socialUrl)<a href="{{ $socialUrl }}" rel="me noopener" target="_blank">{{ $socialName }}</a>@endforeach</nav>
 <div class="footer-bottom"><span>© {{ date('Y') }} أثر — خالد سعد</span><span>محتوى عربي أصيل ومصادر عالمية مُراجعة.</span></div></div></footer>
 @endif
 <script nonce="{{ $cspNonce }}">

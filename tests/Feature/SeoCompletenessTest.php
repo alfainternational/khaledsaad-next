@@ -75,6 +75,18 @@ class SeoCompletenessTest extends TestCase
         }
     }
 
+    public function test_official_social_accounts_are_linked_in_the_footer_and_schema(): void
+    {
+        $response = $this->get(route('home'))->assertOk();
+        $html = $response->getContent();
+
+        $this->assertNotEmpty(config('platform.social'));
+        $this->assertStringContainsString('"sameAs":'.json_encode(array_values(config('platform.social')), JSON_UNESCAPED_SLASHES), $html);
+        foreach (config('platform.social') as $name => $url) {
+            $response->assertSee('<a href="'.$url.'" rel="me noopener" target="_blank">'.$name.'</a>', false);
+        }
+    }
+
     public function test_listing_schemas_enumerate_real_items(): void
     {
         $html = (string) $this->get('/tools')->assertOk()->getContent();
