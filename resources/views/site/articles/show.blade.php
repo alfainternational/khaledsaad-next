@@ -84,6 +84,7 @@
 </div></section>
 @endif
 </article>
+<x-athar.service-offer slug="marketing-plan-30-days" lead="تريد خطة مكتوبة لمشروعك أنت؟" />
 @endsection
 @push('scripts')
 <script nonce="{{ $cspNonce }}">

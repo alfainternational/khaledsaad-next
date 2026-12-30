@@ -31,6 +31,9 @@ class SyncStoreCatalog extends Command
                 continue;
             }
             $product = StoreProduct::query()->firstOrCreate(['slug' => $item['slug']], $item + ['currency' => 'USD', 'status' => 'draft']);
+            if ($product->translations === null && isset($item['translations'])) {
+                $product->update(['translations' => $item['translations']]);
+            }
             foreach ($sources as $source) {
                 $name = StoreProductFile::safeName(basename($source));
                 if ($product->files()->where('name', $name)->exists()) {

@@ -46,15 +46,23 @@
     @endif
 </div></section>
 
+@if($products->isNotEmpty())
+<section class="section section-soft"><div class="shell">
+    <div class="section-heading split"><div><x-athar.kicker>المتجر</x-athar.kicker><h2>تريد أن ننجزها لك؟</h2><p>خدمات مكتوبة وحزم جاهزة، بسعر وموعد معلنين قبل الدفع.</p></div><x-athar.button variant="text" href="{{ route('store.index') }}">كل الخدمات والحزم ←</x-athar.button></div>
+    <div class="grid grid-3">@foreach($products->take(3) as $product)<x-athar.product-card :product="$product" />@endforeach</div>
+</div></section>
+@endif
+
+@if(array_filter($numbers))
 <section class="section section-tight" aria-label="أرقام حيّة"><div class="shell">
     <div class="numbers">
         @if($numbers['assets_week'] !== null)<div class="number"><b>{{ number_format($numbers['assets_week']) }}</b><span>أصل أُنشئ هذا الأسبوع</span></div>@endif
         @if($numbers['results'] !== null)<div class="number"><b>{{ number_format($numbers['results']) }}</b><span>نتيجة واقعية سُجّلت</span></div>@endif
         @if($numbers['improvement'] !== null)<div class="number"><b>+{{ $numbers['improvement'] }}</b><span>نقطة متوسط التحسّن بعد المسار الأول</span></div>@endif
         @if($numbers['last_asset'])<div class="number"><b style="font-size:20px">{{ $numbers['last_asset']['type'] }}</b><span>آخر أصل: {{ $numbers['last_asset']['sector'] }} · {{ $numbers['last_asset']['city'] }} · {{ $numbers['last_asset']['when'] }}</span></div>@endif
-        @if($numbers['assets_week'] === null && $numbers['results'] === null && $numbers['improvement'] === null && ! $numbers['last_asset'])<div class="number"><b>0</b><span>الأرقام الحيّة تظهر هنا عندما تتجاوز 10 (أصول، نتائج واقعية، متوسط التحسّن)</span></div>@endif
     </div>
 </div></section>
+@endif
 
 <section class="section"><div class="shell">
     <div class="section-heading"><x-athar.kicker>المساران</x-athar.kicker><h2>اختر مسارك</h2></div>

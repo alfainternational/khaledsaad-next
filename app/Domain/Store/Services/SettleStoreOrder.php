@@ -6,6 +6,7 @@ use App\Domain\Commerce\Services\PayPalClient;
 use App\Domain\Store\Models\StoreOrder;
 use App\Mail\StorePurchaseReady;
 use App\Mail\StoreServiceNotice;
+use App\Support\SiteLocale;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use InvalidArgumentException;
@@ -55,8 +56,8 @@ class SettleStoreOrder
         // A mail failure must never undo or hide a purchase that already happened.
         if ($order->user) {
             rescue(fn () => Mail::to($order->user)->queue($order->isService()
-                ? new StoreServiceNotice('خطوة واحدة لنبدأ: '.$order->product_title, 'تأكد الدفع. أجب عن أسئلة الخدمة في صفحة مشترياتك، ويبدأ حساب موعد التسليم بعدها.', 'أجب عن الأسئلة', route('app.purchases.index'), $order->public_id)
-                : new StorePurchaseReady($order)));
+                ? (new StoreServiceNotice(__('خطوة واحدة لنبدأ: :title', ['title' => $order->product_title], $order->locale), __('تأكد الدفع. أجب عن أسئلة الخدمة في صفحة مشترياتك، ويبدأ حساب موعد التسليم بعدها.', [], $order->locale), __('أجب عن الأسئلة', [], $order->locale), SiteLocale::url($order->locale, '/app/purchases'), $order->public_id))->locale($order->locale)
+                : (new StorePurchaseReady($order))->locale($order->locale)));
         }
 
         return true;

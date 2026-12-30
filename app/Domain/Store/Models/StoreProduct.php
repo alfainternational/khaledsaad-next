@@ -28,7 +28,7 @@ class StoreProduct extends Model
 
     protected function casts(): array
     {
-        return ['includes' => 'array', 'price' => 'integer', 'position' => 'integer', 'delivery_days' => 'integer', 'max_open' => 'integer', 'questions' => 'array', 'published_at' => 'datetime'];
+        return ['includes' => 'array', 'price' => 'integer', 'position' => 'integer', 'delivery_days' => 'integer', 'max_open' => 'integer', 'questions' => 'array', 'translations' => 'array', 'published_at' => 'datetime'];
     }
 
     public function getRouteKeyName(): string
@@ -76,6 +76,12 @@ class StoreProduct extends Model
         }
 
         return $user !== null && $this->orders()->where('user_id', $user->id)->where('status', 'paid')->exists();
+    }
+
+    /** A text field in the visitor's language, or in Arabic when it has no translation. */
+    public function text(string $field, ?string $locale = null): mixed
+    {
+        return ($this->translations[$locale ?? app()->getLocale()][$field] ?? null) ?: $this->getAttribute($field);
     }
 
     public function priceLabel(): string

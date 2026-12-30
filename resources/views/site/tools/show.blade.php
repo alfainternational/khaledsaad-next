@@ -118,6 +118,7 @@
         </aside>
     </div>
 </div></section>
+<x-athar.service-offer :slug="$tool->slug === 'landing-page-reviewer' ? 'sales-page-review' : 'marketing-plan-30-days'" lead="تريد أن ينجزها شخص لمشروعك؟" />
 @endsection
 @push('scripts')
 @include('partials.asset-actions-script')

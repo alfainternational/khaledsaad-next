@@ -35,6 +35,7 @@
         <div class="side-box"><h3>كيف تُستخدم مع بقية المختبر</h3><p class="small muted" style="margin:0">احسب الرقم هنا، ثم ضعه في <a href="{{ route('tools.show', 'campaign-brief-builder') }}">موجز الحملة</a> كقاعدة إيقاف، أو جرّبه في <a href="{{ route('tools.simulator') }}">محاكي الحملة</a> قبل الإنفاق.</p></div>
     </div>
 </div></section>
+<x-athar.service-offer :slug="$tool->slug === 'conversion-sample' ? 'sales-page-review' : 'pricing-review'" lead="تريد أن نحسبها لك على منتجاتك؟" />
 @endsection
 @push('scripts')
 @include('partials.asset-actions-script')

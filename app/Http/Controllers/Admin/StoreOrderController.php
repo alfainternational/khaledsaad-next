@@ -6,6 +6,7 @@ use App\Domain\Store\Models\StoreOrder;
 use App\Domain\Store\Models\StoreProductFile;
 use App\Http\Controllers\Controller;
 use App\Mail\StoreServiceNotice;
+use App\Support\SiteLocale;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -60,10 +61,10 @@ class StoreOrderController extends Controller
             throw $e;
         }
         if ($order->user) {
-            rescue(fn () => Mail::to($order->user)->queue(new StoreServiceNotice(
-                'طلبك جاهز: '.$order->product_title, 'رفعنا ملف التسليم إلى حسابك. إن احتجت تعديلاً فاكتب لنا برقم الطلب.',
-                'نزّل الملف', route('app.purchases.index'), $order->public_id,
-            )));
+            rescue(fn () => Mail::to($order->user)->queue((new StoreServiceNotice(
+                __('طلبك جاهز: :title', ['title' => $order->product_title], $order->locale), __('رفعنا ملف التسليم إلى حسابك. إن احتجت تعديلاً فاكتب لنا برقم الطلب.', [], $order->locale),
+                __('نزّل الملف', [], $order->locale), SiteLocale::url($order->locale, '/app/purchases'), $order->public_id,
+            ))->locale($order->locale)));
         }
 
         return back()->with('status', 'سُلّم الملف وأُرسل إشعار إلى المشتري.');

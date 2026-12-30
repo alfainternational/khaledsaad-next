@@ -3,6 +3,7 @@
 namespace App\Domain\Store\Models;
 
 use App\Models\User;
+use App\Support\SiteLocale;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -50,14 +51,14 @@ class StoreOrder extends Model
 
     public function serviceState(): string
     {
-        return match (true) {
+        return __(match (true) {
             $this->status === 'refunded' => 'استُرد المبلغ',
             ! $this->isPaid() => 'بانتظار الدفع',
             $this->delivered_at !== null => 'سُلّم الطلب',
             $this->brief_at === null => 'بانتظار إجابات المشتري',
             $this->due_at?->isPast() === true => 'تأخر التسليم',
             default => 'قيد التنفيذ',
-        };
+        });
     }
 
     public function isPaid(): bool
@@ -67,6 +68,11 @@ class StoreOrder extends Model
 
     public static function money(int $minor, string $currency): string
     {
-        return number_format($minor / 100, $minor % 100 ? 2 : 0).' '.($currency === 'USD' ? 'دولار' : $currency);
+        $amount = number_format($minor / 100, $minor % 100 ? 2 : 0);
+        if ($currency === 'USD') {
+            return SiteLocale::isEnglish() ? '$'.$amount : $amount.' دولار';
+        }
+
+        return $amount.' '.$currency;
     }
 }

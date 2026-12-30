@@ -7,6 +7,7 @@ use App\Domain\Store\Models\StoreOrderFile;
 use App\Domain\Store\Models\StoreProductFile;
 use App\Http\Controllers\Controller;
 use App\Mail\StoreServiceNotice;
+use App\Support\SiteLocale;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -50,10 +51,10 @@ class PurchaseController extends Controller
         if ($order->brief_at) {
             return back()->with('info', 'وصلتنا إجاباتك من قبل. لأي إضافة تواصل معنا برقم الطلب.');
         }
-        $questions = array_values($order->product->questions ?? []);
+        $questions = array_values($order->product->text('questions') ?? []);
         $data = $request->validate(
             ['answers' => ['required', 'array', 'size:'.count($questions)], 'answers.*' => ['required', 'string', 'max:3000']],
-            ['answers.*.required' => 'أجب عن كل الأسئلة. اكتب «لا يوجد» إن لم ينطبق السؤال.', 'answers.*.max' => 'الإجابة أطول من 3000 حرف.'],
+            ['answers.*.required' => __('أجب عن كل الأسئلة. اكتب «لا يوجد» إن لم ينطبق السؤال.'), 'answers.*.max' => __('الإجابة أطول من 3000 حرف.')],
         );
         $due = now()->addWeekdays($order->delivery_days ?? 7)->endOfDay();
         $order->update([
@@ -62,10 +63,10 @@ class PurchaseController extends Controller
         ]);
         rescue(fn () => Mail::to(config('platform.support_email'))->queue(new StoreServiceNotice(
             'طلب خدمة جاهز للتنفيذ: '.$order->product_title, 'أجاب المشتري عن الأسئلة. آخر موعد للتسليم: '.$due->format('Y/m/d').'.',
-            'افتح الطلب', route('admin.store.orders.show', $order), $order->public_id,
+            'افتح الطلب', SiteLocale::url('ar', route('admin.store.orders.show', $order, false)), $order->public_id,
         )));
 
-        return back()->with('status', 'وصلتنا إجاباتك. موعد التسليم: '.$due->format('Y/m/d').'.');
+        return back()->with('status', __('وصلتنا إجاباتك. موعد التسليم: :date.', ['date' => $due->format('Y/m/d')]));
     }
 
     private function send(StoreOrder $order, StoreProductFile|StoreOrderFile $file): StreamedResponse

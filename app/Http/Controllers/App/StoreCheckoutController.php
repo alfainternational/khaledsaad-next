@@ -52,17 +52,17 @@ class StoreCheckoutController extends Controller
         $order = StoreOrder::query()
             ->where('user_id', $request->user()->id)->where('store_product_id', $product->id)
             ->where('status', 'pending')->where('amount', $product->price)->where('currency', $product->currency)
-            ->where('created_at', '>=', now()->subMinutes(self::REUSE_PENDING_MINUTES))
+            ->where('locale', app()->getLocale())->where('created_at', '>=', now()->subMinutes(self::REUSE_PENDING_MINUTES))
             ->latest('id')->first()
             ?? StoreOrder::query()->create([
                 'public_id' => (string) Str::uuid(), 'user_id' => $request->user()->id, 'store_product_id' => $product->id,
-                'product_title' => $product->title, 'amount' => $product->price, 'currency' => $product->currency, 'status' => 'pending',
+                'product_title' => $product->text('title'), 'locale' => app()->getLocale(), 'amount' => $product->price, 'currency' => $product->currency, 'status' => 'pending',
                 'type' => $product->type, 'delivery_days' => $product->delivery_days,
             ]);
 
         try {
             $created = $paypal->createOrder(
-                $order->public_id, $order->amount, $order->currency, 'أثر — '.$order->product_title,
+                $order->public_id, $order->amount, $order->currency, __('أثر').' — '.$order->product_title,
                 route('app.store.paypal.return'), route('app.store.paypal.cancel'),
             );
         } catch (HttpClientException|RuntimeException $e) {
@@ -100,11 +100,11 @@ class StoreCheckoutController extends Controller
             }
             Log::error('store.capture.failed', ['order' => $order->public_id, 'error' => $e->getMessage()]);
 
-            return $purchases->withErrors(['payment' => 'تعذر تأكيد الدفعة مع PayPal. إن خُصم المبلغ فستظهر ملفاتك تلقائياً، أو تواصل مع الدعم برقم الطلب '.$order->public_id]);
+            return $purchases->withErrors(['payment' => __('تعذر تأكيد الدفعة مع PayPal. إن خُصم المبلغ فستظهر ملفاتك تلقائياً، أو تواصل مع الدعم برقم الطلب :id', ['id' => $order->public_id])]);
         } catch (InvalidArgumentException $e) {
             Log::warning('store.capture.mismatch', ['order' => $order->public_id, 'reason' => $e->getMessage()]);
 
-            return $purchases->withErrors(['payment' => 'الدفعة لا تطابق الطلب. تواصل مع الدعم برقم الطلب '.$order->public_id]);
+            return $purchases->withErrors(['payment' => __('الدفعة لا تطابق الطلب. تواصل مع الدعم برقم الطلب :id', ['id' => $order->public_id])]);
         }
 
         return $purchases->with('status', $this->paidMessage($order));

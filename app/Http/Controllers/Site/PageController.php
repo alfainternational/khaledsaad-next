@@ -50,6 +50,6 @@ class PageController extends Controller
             Mail::to(config('platform.support_email'))->queue(new ContactMessageMail($data['name'], $data['email'], $data['message']));
         }
 
-        return redirect()->route('contact')->with('status', 'استلمنا رسالتك وسنرد على بريدك الإلكتروني.');
+        return redirect()->route('contact')->with('status', __('استلمنا رسالتك وسنرد على بريدك الإلكتروني.'));
     }
 }

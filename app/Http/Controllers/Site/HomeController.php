@@ -12,6 +12,7 @@ use App\Domain\Content\Models\ContentItem;
 use App\Domain\Insights\Services\EventRecorder;
 use App\Domain\Lab\Models\Tool;
 use App\Domain\Lab\Models\ToolOutput;
+use App\Domain\Store\Models\StoreProduct;
 use App\Http\Controllers\Controller;
 use App\Support\Viewer;
 use Illuminate\Http\Request;
@@ -39,6 +40,7 @@ class HomeController extends Controller
         }
 
         return view('site.home', [
+            'products' => StoreProduct::published()->withCount('files')->limit(6)->get(),
             'continue' => $continue,
             'firstStep' => $firstStep,
             'rules' => $advisor->exportForBrowser(),

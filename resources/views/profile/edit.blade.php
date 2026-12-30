@@ -1,11 +1,11 @@
 @extends('layouts.platform')
-@section('title', 'حسابي — أثر')
+@section('title', __('حسابي — أثر'))
 @section('noindex', '1')
 @section('content')
 <section class="app-hero"><div class="shell">
-    <x-athar.breadcrumbs :items="[['لوحتي', route('dashboard')], ['الحساب', null]]" />
-    <h1>الحساب</h1>
-    <p class="muted">بيانات الدخول وكلمة المرور وحذف الحساب. مشروعك وأصولك في <a class="text-link" href="{{ route('dashboard') }}">لوحتي</a>، واشتراكك في <a class="text-link" href="{{ route('app.billing') }}">الاشتراك والأرصدة</a>.</p>
+    <x-athar.breadcrumbs :items="[[__('لوحتي'), route('dashboard')], [__('الحساب'), null]]" />
+    <h1>{{ __('الحساب') }}</h1>
+    <p class="muted">{{ __('بيانات الدخول وكلمة المرور وحذف الحساب. مشروعك وأصولك في') }} <a class="text-link" href="{{ route('dashboard') }}">{{ __('لوحتي') }}</a>{{ __('، واشتراكك في') }} <a class="text-link" href="{{ route('app.billing') }}">{{ __('الاشتراك والأرصدة') }}</a>.</p>
 </div></section>
 <section class="section-tight"><div class="shell account-grid">
     <div class="card">@include('profile.partials.update-profile-information-form')</div>

@@ -22,6 +22,15 @@
         <div class="field"><label for="max_open">أقصى عدد طلبات مفتوحة (للخدمات)</label><input class="input" type="number" min="1" max="100" id="max_open" name="max_open" value="{{ old('max_open', $product->max_open) }}"><span class="hint">يتوقف البيع عند بلوغه، ويعود بعد التسليم.</span></div>
         <div class="field"><label for="questions">أسئلة المشتري بعد الدفع (للخدمات)</label><textarea class="input" id="questions" name="questions" rows="6" maxlength="4000">{{ old('questions', implode("\n", $product->questions ?? [])) }}</textarea><span class="hint">سؤال في كل سطر.</span></div>
         @endif
+        @php($english = $product->translations['en'] ?? [])
+        <details><summary>النسخة الإنجليزية</summary>
+        <p class="hint">أي حقل فارغ يظهر بالعربية في الموقع الإنجليزي. حدّث هذه الحقول عندما تغيّر النص العربي.</p>
+        <div class="field"><label for="en_title">الاسم بالإنجليزية</label><input class="input" dir="ltr" id="en_title" name="en_title" value="{{ old('en_title', $english['title'] ?? '') }}" maxlength="160"></div>
+        <div class="field"><label for="en_summary">الملخص بالإنجليزية</label><textarea class="input" dir="ltr" id="en_summary" name="en_summary" rows="2" maxlength="300">{{ old('en_summary', $english['summary'] ?? '') }}</textarea></div>
+        <div class="field"><label for="en_includes">المحتويات بالإنجليزية</label><textarea class="input" dir="ltr" id="en_includes" name="en_includes" rows="5" maxlength="4000">{{ old('en_includes', implode("\n", $english['includes'] ?? [])) }}</textarea><span class="hint">بند في كل سطر.</span></div>
+        <div class="field"><label for="en_description">الوصف بالإنجليزية (Markdown)</label><textarea class="input" dir="ltr" id="en_description" name="en_description" rows="10" maxlength="20000">{{ old('en_description', $english['description'] ?? '') }}</textarea></div>
+        @if(! $product->exists || $product->isService())<div class="field"><label for="en_questions">أسئلة المشتري بالإنجليزية</label><textarea class="input" dir="ltr" id="en_questions" name="en_questions" rows="6" maxlength="4000">{{ old('en_questions', implode("\n", $english['questions'] ?? [])) }}</textarea><span class="hint">بترتيب الأسئلة العربية نفسه.</span></div>@endif
+        </details>
         <div class="field"><label for="position">الترتيب</label><input class="input" type="number" min="0" max="10000" id="position" name="position" value="{{ old('position', $product->position ?? 0) }}"></div>
         <div class="row"><button class="btn btn-primary" type="submit">{{ $product->exists ? 'حفظ التعديلات' : 'حفظ كمسودة' }}</button></div>
     </form>

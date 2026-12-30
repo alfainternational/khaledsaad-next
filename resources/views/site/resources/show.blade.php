@@ -18,4 +18,5 @@
 @else<p>أنشئ مشروعًا أو اطلب صلاحية تحرير لحفظ القالب.</p><a class="btn btn-secondary" href="{{ route('dashboard') }}#projects">افتح لوحتي</a>@endif
 @else<p>احتفظ بالقالب ضمن أصول مشروعك، وارجع إلى الدرس لتعبئته خطوة بخطوة.</p><a class="btn btn-primary" href="{{ route('register') }}">أنشئ حسابًا مجانيًا</a>@endif
 </div></aside></div></section>
+<x-athar.service-offer slug="marketing-plan-30-days" lead="تريد أن نعبّئها ونخطط لك؟" />
 @endsection

@@ -180,12 +180,24 @@ class StoreController extends Controller
             'delivery_days' => ['nullable', 'integer', 'min:1', 'max:60'],
             'max_open' => ['nullable', 'integer', 'min:1', 'max:100'],
             'questions' => ['nullable', 'string', 'max:4000'],
+            'en_title' => ['nullable', 'string', 'max:160'],
+            'en_summary' => ['nullable', 'string', 'max:300'],
+            'en_includes' => ['nullable', 'string', 'max:4000'],
+            'en_description' => ['nullable', 'string', 'max:20000'],
+            'en_questions' => ['nullable', 'string', 'max:4000'],
         ], ['slug.regex' => 'الرابط بحروف إنجليزية صغيرة وأرقام وشرطات فقط.', 'price.min' => 'أقل سعر دولار واحد.']);
 
         $lines = fn (string $key): array => array_values(array_filter(array_map('trim', preg_split('/\R/u', $data[$key] ?? '') ?: []), fn ($line) => $line !== ''));
         $type = $product->type ?? $data['type'] ?? 'pack'; // fixed after creation: orders depend on it
 
+        $english = array_filter([
+            'title' => $data['en_title'] ?? null, 'summary' => $data['en_summary'] ?? null, 'description' => $data['en_description'] ?? null,
+            'includes' => $lines('en_includes'), 'questions' => $type === 'service' ? $lines('en_questions') : null,
+        ]);
+        $data = array_filter($data, fn (string $key) => ! str_starts_with($key, 'en_'), ARRAY_FILTER_USE_KEY);
+
         return [
+            'translations' => $english === [] ? null : ['en' => $english],
             'type' => $type,
             'questions' => $type === 'service' ? $lines('questions') : null,
             'price' => PayPalClient::toMinor((string) $data['price']),

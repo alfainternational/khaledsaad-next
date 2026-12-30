@@ -11,4 +11,7 @@
 @if($products->isNotEmpty())<url><loc>{{ route('store.index') }}</loc></url>@endif
 @foreach($products as $product)<url><loc>{{ route('store.show', $product) }}</loc><lastmod>{{ $product->updated_at->toAtomString() }}</lastmod></url>@endforeach
 @foreach($tools as $tool)<url><loc>{{ \App\Support\Markdown::toolUrl($tool) }}</loc><lastmod>{{ $tool->updated_at->toAtomString() }}</lastmod></url>@endforeach
+@foreach(['/', '/about', '/contact', '/terms', '/privacy'] as $path)<url><loc>{{ \App\Support\SiteLocale::url('en', $path) }}</loc></url>@endforeach
+@if($products->isNotEmpty())<url><loc>{{ \App\Support\SiteLocale::url('en', '/store') }}</loc></url>@endif
+@foreach($products as $product)<url><loc>{{ \App\Support\SiteLocale::url('en', '/store/'.$product->slug) }}</loc><lastmod>{{ $product->updated_at->toAtomString() }}</lastmod></url>@endforeach
 </urlset>

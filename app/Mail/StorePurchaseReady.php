@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Domain\Store\Models\StoreOrder;
+use App\Support\SiteLocale;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -19,7 +20,7 @@ class StorePurchaseReady extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'حزمتك جاهزة للتنزيل: '.$this->order->product_title);
+        return new Envelope(subject: __('حزمتك جاهزة للتنزيل: :title', ['title' => $this->order->product_title], $this->order->locale));
     }
 
     public function content(): Content
@@ -29,7 +30,7 @@ class StorePurchaseReady extends Mailable implements ShouldQueue
             'title' => $this->order->product_title,
             'amount' => StoreOrder::money($this->order->amount, $this->order->currency),
             'reference' => $this->order->public_id,
-            'url' => route('app.purchases.index'),
+            'url' => SiteLocale::url($this->order->locale ?? 'ar', '/app/purchases'),
         ]);
     }
 }
