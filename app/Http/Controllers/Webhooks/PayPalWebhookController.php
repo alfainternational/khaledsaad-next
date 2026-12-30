@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Webhooks;
 
 use App\Domain\Commerce\Services\FulfillOrder;
 use App\Domain\Commerce\Services\PayPalClient;
+use App\Domain\Store\Models\StoreOrder;
+use App\Domain\Store\Services\SettleStoreOrder;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
@@ -18,6 +20,8 @@ use InvalidArgumentException;
  */
 class PayPalWebhookController extends Controller
 {
+    public function __construct(private readonly SettleStoreOrder $store) {}
+
     public function __invoke(Request $request, PayPalClient $paypal, FulfillOrder $fulfill): JsonResponse
     {
         abort_unless($paypal->isConfigured(), 503, 'PayPal غير مهيأ.');
@@ -68,6 +72,8 @@ class PayPalWebhookController extends Controller
             'PAYMENT.CAPTURE.COMPLETED' => $this->fulfillCapture($resource, $event, $fulfill),
             // Buyer approved but never came back to the site: capture server-side.
             'CHECKOUT.ORDER.APPROVED' => $this->captureApproved($resource, $event, $paypal, $fulfill),
+            // Money went back to a pack buyer: withdraw the download right. Subscriptions are not affected.
+            'PAYMENT.CAPTURE.REFUNDED', 'PAYMENT.CAPTURE.REVERSED' => $this->refundStoreOrder($resource),
             default => null,
         };
     }
@@ -88,6 +94,11 @@ class PayPalWebhookController extends Controller
             'amount_minor' => PayPalClient::toMinor((string) ($resource['amount']['value'] ?? '0')),
             'currency' => strtoupper((string) ($resource['amount']['currency_code'] ?? '')),
         ];
+        if (StoreOrder::query()->where('public_id', $orderPublicId)->exists()) {
+            $this->store->paid($orderPublicId, $paypalOrderId, $capture, $event, 'webhook');
+
+            return null;
+        }
         $fulfill->handle($orderPublicId, $paypalOrderId, $capture, $event, 'webhook');
 
         return null;
@@ -98,6 +109,9 @@ class PayPalWebhookController extends Controller
         $paypalOrderId = (string) ($resource['id'] ?? '');
         if ($paypalOrderId === '') {
             return 'approved order is missing id';
+        }
+        if ($storeOrder = StoreOrder::query()->where('provider_checkout_id', $paypalOrderId)->first()) {
+            return $this->captureStoreOrder($storeOrder, $paypal);
         }
         $order = DB::table('orders')->where('provider_checkout_id', $paypalOrderId)->first();
         if (! $order || $order->status === 'paid') {
@@ -112,5 +126,29 @@ class PayPalWebhookController extends Controller
         $fulfill->handle($order->public_id, $paypalOrderId, $capture, $captured, 'webhook-capture');
 
         return null;
+    }
+
+    private function captureStoreOrder(StoreOrder $order, PayPalClient $paypal): ?string
+    {
+        if ($order->status !== 'pending') {
+            return $order->isPaid() ? null : 'store order is '.$order->status.': not captured';
+        }
+        $captured = $paypal->captureOrder($order->provider_checkout_id);
+        $capture = PayPalClient::completedCapture($captured);
+        if (! $capture) {
+            return 'capture did not complete';
+        }
+        $this->store->paid($order->public_id, $order->provider_checkout_id, $capture, $captured, 'webhook-capture');
+
+        return null;
+    }
+
+    private function refundStoreOrder(array $resource): ?string
+    {
+        $order = $this->store->orderForRefund($resource);
+
+        return $order
+            ? $this->store->refunded($order, SettleStoreOrder::refundedMinor($resource))
+            : 'refund does not belong to a store order: handle manually';
     }
 }

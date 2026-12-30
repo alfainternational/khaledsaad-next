@@ -41,6 +41,7 @@
 @if($viewer->impersonating())
 <div class="preview-banner" data-impersonation>تعرض المنصة الآن كالمستخدم «{{ $viewer->user()->name }}» — <form method="post" action="{{ route('admin.impersonation.stop') }}">@csrf<button type="submit">إنهاء</button></form></div>
 @endif
+@php($storeOpen = \App\Domain\Store\Models\StoreProduct::anyPublished())
 <header class="site-header"><div class="shell nav-wrap">
     <a class="brand" href="{{ route('home') }}" aria-label="أثر — الرئيسية"><span class="brand-mark">أ</span><span>أثر</span></a>
     <nav id="main-nav" class="main-nav" aria-label="التنقل الرئيسي" @if(!empty($compactLayout)) hidden @endif>
@@ -48,6 +49,7 @@
         <a href="{{ route('tools.index') }}" @if(request()->routeIs('tools.*')) aria-current="page" @endif>المختبر</a>
         <a href="{{ route('articles.index') }}" @if(request()->routeIs('articles.*')) aria-current="page" @endif>المجلة</a>
         <a href="{{ route('resources') }}" @if(request()->routeIs('resources*')) aria-current="page" @endif>الموارد</a>
+        @if($storeOpen)<a href="{{ route('store.index') }}" @if(request()->routeIs('store.*', 'app.store.*')) aria-current="page" @endif>المتجر</a>@endif
         <a href="{{ route('about') }}" @if(request()->routeIs('about')) aria-current="page" @endif>عن أثر</a>
         @if($viewer->isMember())<a class="btn btn-primary mobile-only" href="{{ route('dashboard') }}">لوحتي</a>@else<a class="btn btn-primary mobile-only" href="{{ route('register') }}">ابدأ مجاناً</a>@endif
     </nav>
@@ -58,7 +60,7 @@
             <a class="btn btn-secondary nav-cta" href="{{ route('dashboard') }}">لوحتي</a>
             <details class="account-menu"><summary aria-label="قائمة الحساب"><span class="initial" aria-hidden="true">{{ mb_substr($viewer->user()->name, 0, 1) }}</span><span class="name">{{ Str::limit($viewer->user()->name, 18) }} ▾</span></summary><div class="menu">
                 @php($menuProject = \App\Domain\Workspace\Models\Project::query()->whereIn('workspace_id', $viewer->user()->workspaces()->pluck('workspaces.id'))->orderBy('id')->first())
-                <a href="{{ route('dashboard') }}">لوحتي</a><a href="{{ route('app.progress') }}">تقدمي</a><a href="{{ route('app.outputs.index') }}">أصولي</a><a href="{{ route('app.watch') }}">مراقبة المنافسين</a><a href="{{ $menuProject ? route('app.projects.show', $menuProject) : route('dashboard').'#projects' }}">مشروعي</a><a href="{{ route('profile.edit') }}">الحساب</a><a href="{{ route('app.billing') }}">الاشتراك والأرصدة</a>
+                <a href="{{ route('dashboard') }}">لوحتي</a><a href="{{ route('app.progress') }}">تقدمي</a><a href="{{ route('app.outputs.index') }}">أصولي</a><a href="{{ route('app.watch') }}">مراقبة المنافسين</a><a href="{{ $menuProject ? route('app.projects.show', $menuProject) : route('dashboard').'#projects' }}">مشروعي</a><a href="{{ route('profile.edit') }}">الحساب</a>@if($storeOpen)<a href="{{ route('app.purchases.index') }}">مشترياتي</a>@endif<a href="{{ route('app.billing') }}">الاشتراك والأرصدة</a>
                 @if($viewer->isStaff())<a href="{{ route('admin.index') }}">غرفة التحكم</a>@endif
                 <form method="post" action="{{ route('logout') }}">@csrf<button type="submit">تسجيل الخروج</button></form>
             </div></details>
@@ -76,7 +78,7 @@
 <footer class="site-footer"><div class="shell"><div class="footer-grid">
     <div><a class="brand brand-light" href="{{ route('home') }}"><span class="brand-mark">أ</span><span>أثر</span></a><p>منصة تعلّم بالممارسة للتسويق والذكاء الاصطناعي: كل درس ينتهي بأصل لمشروعك، وكل أصل يُقاس في الواقع.</p><p><strong>تعلّم. طبّق. قِس الأثر.</strong></p></div>
     <div><h2>تعلّم</h2><a href="{{ route('academy.index') }}#program-owner">برنامج أصحاب المشاريع</a><a href="{{ route('academy.index') }}#program-marketer">برنامج المسوّقين</a><a href="{{ route('academy.index') }}">الأكاديمية</a><a href="{{ route('assess.start') }}">شخّص مشروعك</a></div>
-    <div><h2>طبّق</h2><a href="{{ route('tools.index') }}">المختبر</a><a href="{{ route('resources') }}">الموارد والقوالب</a><a href="{{ route('glossary.index') }}">القاموس</a><a href="{{ route('articles.index') }}">المجلة</a><a href="{{ route('insights.index') }}">الرؤى العالمية</a><a href="{{ route('news.index') }}">الأخبار</a><a href="{{ route('case-studies.index') }}">دراسات الحالة</a><a href="{{ route('research.index') }}">الأبحاث</a></div>
+    <div><h2>طبّق</h2><a href="{{ route('tools.index') }}">المختبر</a><a href="{{ route('resources') }}">الموارد والقوالب</a>@if($storeOpen)<a href="{{ route('store.index') }}">المتجر</a>@endif<a href="{{ route('glossary.index') }}">القاموس</a><a href="{{ route('articles.index') }}">المجلة</a><a href="{{ route('insights.index') }}">الرؤى العالمية</a><a href="{{ route('news.index') }}">الأخبار</a><a href="{{ route('case-studies.index') }}">دراسات الحالة</a><a href="{{ route('research.index') }}">الأبحاث</a></div>
     <div><h2>المنصة</h2><a href="{{ route('about') }}">عن أثر</a><a href="{{ route('pricing') }}">التسعير</a><a href="{{ route('contact') }}">الاتصال</a><a href="{{ route('privacy') }}">الخصوصية</a><a href="{{ route('terms') }}">الشروط</a><a href="{{ route('feed') }}">RSS</a><a href="{{ route('llms') }}">llms.txt</a></div>
 </div>
 <div class="newsletter-wrap" id="newsletter">

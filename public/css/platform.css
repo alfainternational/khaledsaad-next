@@ -579,3 +579,9 @@ code,kbd{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:
 .btn-compact{min-height:32px}@media (max-width:980px){.btn-compact{min-height:44px}}
 /* أهداف اللمس في شاشات الإدارة على الجوال: 44px على الأقل حتى مع ارتفاعات مضمّنة أصغر في الجداول. */
 @media (max-width:980px){body.admin-area main :is(.btn,select,input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file])){min-height:44px!important}}
+
+/* Store */
+.store-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
+.store-buy{position:sticky;top:96px}
+.store-buy .list li>span:first-child{overflow-wrap:anywhere}
+@media(max-width:980px){.store-layout{grid-template-columns:minmax(0,1fr)}.store-buy{position:static;order:-1}}

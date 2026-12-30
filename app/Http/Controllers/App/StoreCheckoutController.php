@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Http\Controllers\App;
+
+use App\Domain\Commerce\Services\PayPalClient;
+use App\Domain\Store\Models\StoreOrder;
+use App\Domain\Store\Models\StoreProduct;
+use App\Domain\Store\Services\SettleStoreOrder;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Client\HttpClientException;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+use InvalidArgumentException;
+use RuntimeException;
+
+/** شراء حزمة: مراجعة الطلب ← PayPal ← التأكيد. */
+class StoreCheckoutController extends Controller
+{
+    /** PayPal approval links live for about three hours; an older pending order gets a fresh one instead. */
+    private const REUSE_PENDING_MINUTES = 120;
+
+    public function show(Request $request, StoreProduct $product, PayPalClient $paypal): View|RedirectResponse
+    {
+        abort_unless($product->isPublished(), 404);
+        if ($product->ownedBy($request->user())) {
+            return $this->alreadyOwned();
+        }
+
+        return view('site.store.checkout', ['product' => $product->load('files'), 'paymentsEnabled' => $paypal->isConfigured()]);
+    }
+
+    public function store(Request $request, StoreProduct $product, PayPalClient $paypal): RedirectResponse
+    {
+        abort_unless($product->isPublished(), 404);
+        if ($product->ownedBy($request->user())) {
+            return $this->alreadyOwned();
+        }
+        if (! $paypal->isConfigured()) {
+            return back()->withErrors(['payment' => 'الدفع عبر PayPal غير مفعّل حالياً. تواصل مع الدعم.']);
+        }
+
+        $order = StoreOrder::query()
+            ->where('user_id', $request->user()->id)->where('store_product_id', $product->id)
+            ->where('status', 'pending')->where('amount', $product->price)->where('currency', $product->currency)
+            ->where('created_at', '>=', now()->subMinutes(self::REUSE_PENDING_MINUTES))
+            ->latest('id')->first()
+            ?? StoreOrder::query()->create([
+                'public_id' => (string) Str::uuid(), 'user_id' => $request->user()->id, 'store_product_id' => $product->id,
+                'product_title' => $product->title, 'amount' => $product->price, 'currency' => $product->currency, 'status' => 'pending',
+            ]);
+
+        try {
+            $created = $paypal->createOrder(
+                $order->public_id, $order->amount, $order->currency, 'أثر — '.$order->product_title,
+                route('app.store.paypal.return'), route('app.store.paypal.cancel'),
+            );
+        } catch (HttpClientException|RuntimeException $e) {
+            Log::error('store.create_order.failed', ['order' => $order->public_id, 'error' => $e->getMessage()]);
+
+            return back()->withErrors(['payment' => 'تعذر بدء الدفع عبر PayPal الآن. حاول بعد قليل.']);
+        }
+        $order->update(['provider_checkout_id' => $created['id']]);
+
+        return redirect()->away($created['approve_url']);
+    }
+
+    /** PayPal sends the buyer back here with ?token=<paypal order id> after approval. */
+    public function paypalReturn(Request $request, PayPalClient $paypal, SettleStoreOrder $settle): RedirectResponse
+    {
+        $order = $this->ownOrder($request);
+        $purchases = redirect()->route('app.purchases.index');
+        if ($order->status === 'refunded') {
+            return $purchases->withErrors(['payment' => 'استُرد مبلغ هذا الطلب من قبل.']);
+        }
+        if ($order->isPaid()) {
+            return $purchases->with('status', 'تم تأكيد الدفع. ملفاتك جاهزة للتنزيل.');
+        }
+
+        try {
+            $captured = $paypal->captureOrder($order->provider_checkout_id);
+            $capture = PayPalClient::completedCapture($captured);
+            if (! $capture) {
+                return $purchases->with('info', 'الدفعة قيد المراجعة لدى PayPal. ستظهر ملفاتك هنا فور تأكيدها.');
+            }
+            $settle->paid($order->public_id, $order->provider_checkout_id, $capture, $captured, 'return');
+        } catch (HttpClientException $e) {
+            if ($e instanceof RequestException && str_contains((string) $e->response?->body(), 'ORDER_ALREADY_CAPTURED')) {
+                return $purchases->with('info', 'تم استلام الدفعة. ستظهر ملفاتك خلال لحظات؛ حدّث الصفحة.');
+            }
+            Log::error('store.capture.failed', ['order' => $order->public_id, 'error' => $e->getMessage()]);
+
+            return $purchases->withErrors(['payment' => 'تعذر تأكيد الدفعة مع PayPal. إن خُصم المبلغ فستظهر ملفاتك تلقائياً، أو تواصل مع الدعم برقم الطلب '.$order->public_id]);
+        } catch (InvalidArgumentException $e) {
+            Log::warning('store.capture.mismatch', ['order' => $order->public_id, 'reason' => $e->getMessage()]);
+
+            return $purchases->withErrors(['payment' => 'الدفعة لا تطابق الطلب. تواصل مع الدعم برقم الطلب '.$order->public_id]);
+        }
+
+        return $purchases->with('status', 'تم الدفع. ملفاتك جاهزة للتنزيل.');
+    }
+
+    public function paypalCancel(Request $request): RedirectResponse
+    {
+        $order = $this->ownOrder($request);
+        StoreOrder::query()->whereKey($order->id)->where('status', 'pending')->update(['status' => 'cancelled', 'updated_at' => now()]);
+
+        return $order->product->isPublished()
+            ? redirect()->route('store.show', $order->product)->with('info', 'أُلغيت عملية الدفع ولم يُخصم شيء.')
+            : redirect()->route('store.index');
+    }
+
+    private function ownOrder(Request $request): StoreOrder
+    {
+        $token = $request->query('token');
+        abort_unless(is_string($token) && $token !== '' && strlen($token) <= 64, 404);
+
+        return StoreOrder::query()->where('provider_checkout_id', $token)->where('user_id', $request->user()->id)->firstOrFail();
+    }
+
+    private function alreadyOwned(): RedirectResponse
+    {
+        return redirect()->route('app.purchases.index')->with('info', 'هذه الحزمة ضمن مشترياتك. نزّلها من هنا متى شئت.');
+    }
+}

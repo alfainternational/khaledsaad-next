@@ -20,7 +20,7 @@ class AdminGapsAccessTest extends TestCase
 
     private const GET_URLS = [
         '/admin', '/admin/academy', '/admin/tools', '/admin/assessment', '/admin/content', '/admin/content/create', '/admin/content/tags',
-        '/admin/sources', '/admin/operations', '/admin/users', '/admin/plans', '/admin/redirects', '/admin/audit', '/admin/contact-messages',
+        '/admin/sources', '/admin/operations', '/admin/users', '/admin/plans', '/admin/store', '/admin/store/create', '/admin/redirects', '/admin/audit', '/admin/contact-messages',
     ];
 
     protected function setUp(): void
@@ -126,7 +126,7 @@ class AdminGapsAccessTest extends TestCase
             $this->assertSame(1, substr_count($html, 'class="admin-nav-inner"'), $url);
             preg_match('/<nav class="admin-nav".*?<\/nav>/s', $html, $nav);
             $this->assertSame(1, substr_count($nav[0], 'aria-current="page"'), $url);
-            $this->assertSame(12, substr_count($nav[0], '<a href='), $url);
+            $this->assertSame(13, substr_count($nav[0], '<a href='), $url);
         }
         // The member dashboard does not get the admin layout.
         $this->assertDoesNotMatchRegularExpression('/<body class="[^"]*admin-area/', $this->actingAs($admin)->get('/')->getContent());

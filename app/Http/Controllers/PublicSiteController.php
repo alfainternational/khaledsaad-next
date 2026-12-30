@@ -9,6 +9,7 @@ use App\Domain\Content\Models\ContentItem;
 use App\Domain\Content\Models\GlossaryTerm;
 use App\Domain\Content\Models\Tag;
 use App\Domain\Lab\Models\Tool;
+use App\Domain\Store\Models\StoreProduct;
 use Illuminate\Support\Facades\DB;
 
 /** Discovery endpoints (sitemap, feed) and the pages that pre-date the stage controllers. The magazine lives in Site\MagazineController. */
@@ -90,6 +91,7 @@ class PublicSiteController extends Controller
             'courses' => Course::query()->where('is_published', true)->with('lessons')->get(),
             'topics' => Course::query()->orderBy('position')->get(),
             'tools' => Tool::query()->where('is_published', true)->where('slug', '!=', 'lesson-lab')->get(),
+            'products' => StoreProduct::published()->get(),
             'terms' => GlossaryTerm::published()->get(),
             'authors' => Author::query()->get(),
             // Tags with fewer than three items are noindex (§4.10), so they stay out of the sitemap too.
