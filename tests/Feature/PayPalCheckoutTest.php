@@ -140,6 +140,23 @@ class PayPalCheckoutTest extends TestCase
         $this->assertSame($periodEnd, DB::table('subscriptions')->where('workspace_id', $workspace->id)->value('ends_at'));
     }
 
+    public function test_a_dropped_connection_to_paypal_shows_an_error_and_keeps_the_order_pending(): void
+    {
+        [$user, $workspace, $planId] = $this->ownerWithPlan();
+        $this->pendingOrder($workspace, $planId, 'order-down', 'PP-DOWN');
+        Http::fake([
+            self::API.'/v1/oauth2/token' => Http::response(['access_token' => 'tok', 'expires_in' => 3600]),
+            self::API.'/v2/checkout/*' => Http::failedConnection(),
+        ]);
+
+        $this->actingAs($user)->from('/app/billing')->post('/app/billing/orders', ['workspace_id' => $workspace->id, 'plan_id' => $planId])
+            ->assertRedirect('/app/billing')->assertSessionHasErrors('payment');
+        $this->actingAs($user)->get('/app/billing/paypal/return?token=PP-DOWN')
+            ->assertRedirect('/app/billing')->assertSessionHasErrors('payment');
+        $this->assertDatabaseHas('orders', ['public_id' => 'order-down', 'status' => 'pending']);
+        $this->assertDatabaseCount('payments', 0);
+    }
+
     public function test_return_rejects_a_capture_whose_amount_does_not_match_the_order(): void
     {
         [$user, $workspace, $planId] = $this->ownerWithPlan();

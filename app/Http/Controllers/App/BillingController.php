@@ -6,6 +6,7 @@ use App\Domain\Commerce\Services\CreditLedger;
 use App\Domain\Commerce\Services\FulfillOrder;
 use App\Domain\Commerce\Services\PayPalClient;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,7 +72,7 @@ class BillingController extends Controller
                 route('app.billing.paypal.return'),
                 route('app.billing.paypal.cancel'),
             );
-        } catch (RequestException|RuntimeException $e) {
+        } catch (HttpClientException|RuntimeException $e) {
             Log::error('paypal.create_order.failed', ['order' => $order->public_id, 'error' => $e->getMessage()]);
 
             return back()->withErrors(['payment' => 'تعذر بدء الدفع عبر PayPal الآن. حاول بعد قليل.']);
@@ -99,9 +100,9 @@ class BillingController extends Controller
                 return redirect()->route('app.billing')->withErrors(['payment' => 'لم تكتمل الدفعة بعد. سنفعّل الاشتراك تلقائياً عند تأكيد PayPal.']);
             }
             $fulfill->handle($order->public_id, $paypalOrderId, $capture, $captured, 'return');
-        } catch (RequestException $e) {
+        } catch (HttpClientException $e) {
             // ORDER_ALREADY_CAPTURED: the webhook got there first; the subscription is (or will be) active.
-            if (str_contains((string) $e->response?->body(), 'ORDER_ALREADY_CAPTURED')) {
+            if ($e instanceof RequestException && str_contains((string) $e->response?->body(), 'ORDER_ALREADY_CAPTURED')) {
                 return redirect()->route('app.billing')->with('status', 'تم تأكيد الدفعة. سيظهر الاشتراك خلال لحظات.');
             }
             Log::error('paypal.capture.failed', ['order' => $order->public_id, 'error' => $e->getMessage()]);

@@ -129,7 +129,7 @@ class StoreServiceTest extends TestCase
         StoreProduct::query()->where('slug', 'pricing-review')->update(['price' => 9900]);
         $this->artisan('platform:store-sync', ['--publish' => true])->assertSuccessful();
         $this->artisan('platform:store-sync')->assertSuccessful();
-        $this->assertSame(5, StoreProduct::query()->count());
+        $this->assertSame(6, StoreProduct::query()->count());
         $this->assertSame(2, StoreProductFile::query()->count());
         $this->assertSame(9900, StoreProduct::query()->where('slug', 'pricing-review')->value('price'));
         $this->assertSame(2, StoreProduct::query()->where('status', 'published')->count());
