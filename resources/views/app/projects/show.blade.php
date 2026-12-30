@@ -42,7 +42,7 @@
             @if($plan['complete'])<x-athar.button :href="route('app.projects.plan', $project)" block>افتح الخطة المجمّعة</x-athar.button>@if($assembly)<p class="small muted" style="margin:6px 0 0">جُمّعت {{ $assembly->assembled_at->format('Y/m/d H:i') }}</p>@endif
             @else<p class="small muted" style="margin:8px 0 0">بقي {{ $plan['total'] - $plan['saved'] }} أصلاً. ابدأ بأول حلقة ناقصة من القائمة.</p>@endif
         </div>
-        <x-athar.card heading="h3" title="المختبر" desc="عشرة مولدات وأربع حاسبات ومحاكٍ، كلها تُعبَّأ من هذا الملف." :href="route('tools.index')" tag="افتح" />
+        <x-athar.card heading="h3" title="المختبر" desc="عشرة مولدات وخمس حاسبات ومحاكٍ، كلها تُعبَّأ من هذا الملف." :href="route('tools.index')" tag="افتح" />
     </aside>
 </div></section>
 @endsection

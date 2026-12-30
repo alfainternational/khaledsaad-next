@@ -5,7 +5,7 @@ namespace App\Domain\Lab\Services;
 use InvalidArgumentException;
 
 /**
- * The four calculators (blueprint §4.8). Pure functions: the page computes them instantly in the browser with the same
+ * The five calculators (blueprint §4.8). Pure functions: the page computes them instantly in the browser with the same
  * formulas (see the calculator view script) and the server computes them here for the shareable/copyable result and tests.
  *
  * Benchmarks are written explicitly with their source so the learner can disagree with them:
@@ -23,6 +23,7 @@ class Calculators
             'ltv' => self::ltv($input),
             'roas' => self::roas($input),
             'conversion-sample' => self::conversion($input),
+            'product-price' => self::productPrice($input),
             default => throw new InvalidArgumentException('حاسبة غير معروفة.'),
         };
     }
@@ -30,6 +31,46 @@ class Calculators
     private static function num(array $input, string $key, float $default = 0): float
     {
         return is_numeric($input[$key] ?? null) ? (float) $input[$key] : $default;
+    }
+
+    /** Price = cost ÷ (1 − fees − margin): fees and margin are both shares of the selling price. Amounts carry no currency. */
+    public static function productPrice(array $i): array
+    {
+        $cost = 0.0;
+        foreach (['cost', 'packaging', 'shipping', 'marketing', 'other'] as $key) {
+            $cost += max(0, self::num($i, $key));
+        }
+        $fees = max(0, self::num($i, 'fees')) / 100;
+        $margin = max(0, self::num($i, 'margin')) / 100;
+        $price = max(0, self::num($i, 'price'));
+        $up = fn (float $n) => ceil(round($n * 100, 6)) / 100; // rounding down would miss the target by a fraction
+        $breakEven = $cost > 0 && $fees < 1 ? $up($cost / (1 - $fees)) : null;
+        $target = $cost > 0 && $fees + $margin < 1 ? $up($cost / (1 - $fees - $margin)) : null;
+        $profit = $cost > 0 && $price > 0 ? round($price * (1 - $fees) - $cost, 2) : null;
+        $current = $profit === null ? null : $profit / $price;
+
+        $meaning = match (true) {
+            $cost <= 0 => 'أدخل تكلفة المنتج أولاً.',
+            $target === null => 'مجموع الرسوم والهامش يبلغ 100٪ أو أكثر، ولا يوجد سعر يحقق ذلك. خفّض أحدهما.',
+            $profit === null => 'هذا السعر يغطي التكلفة والرسوم ويترك لك الهامش الذي طلبته.',
+            $profit < 0 => 'تخسر '.number_format(-$profit, 2).' في كل طلب بسعرك الحالي.',
+            $price >= $target => 'سعرك الحالي يحقق هدفك، ويترك لك '.number_format($profit, 2).' من كل طلب.',
+            default => 'سعرك الحالي يترك لك '.number_format($profit, 2).' من كل طلب، وهو أقل من هدفك.',
+        };
+
+        return [
+            'headline' => $target === null ? '—' : number_format($target, 2),
+            'label' => 'السعر الذي يحقق هامشك',
+            'rows' => [
+                ['التكلفة الكاملة للطلب', number_format($cost, 2)],
+                ['أقل سعر بلا خسارة', $breakEven === null ? '—' : number_format($breakEven, 2)],
+                ['ربح الطلب بسعرك الحالي', $profit === null ? '— (أدخل سعرك)' : number_format($profit, 2)],
+                ['هامشك الحالي', $current === null ? '—' : number_format($current * 100, 1).'٪'],
+            ],
+            'meaning' => $meaning,
+            'benchmark' => 'لا يوجد هامش صحيح لكل المنتجات. النتيجة قبل المصاريف الشهرية والضرائب، وقارن السعر بمنافسيك قبل اعتماده.',
+            'values' => ['cost' => $cost, 'break_even' => $breakEven, 'target' => $target, 'profit' => $profit],
+        ];
     }
 
     public static function cac(array $i): array

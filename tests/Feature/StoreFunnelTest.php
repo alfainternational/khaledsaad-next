@@ -97,4 +97,14 @@ class StoreFunnelTest extends TestCase
         $this->assertSame('linkedin', $order->source);
         $this->assertSame(1, app(StoreFunnel::class)->report()['products'][$product->slug]['checkouts']);
     }
+
+    public function test_the_same_message_sent_again_is_kept_but_mailed_once(): void
+    {
+        Mail::fake();
+        foreach (range(1, 2) as $ignored) {
+            $this->post('/contact', ['name' => 'زائر', 'email' => 'same@example.com', 'message' => 'أريد السؤال عن الحزمة.'])->assertRedirect();
+        }
+        Mail::assertQueuedCount(1);
+        $this->assertDatabaseCount('contact_messages', 2);
+    }
 }

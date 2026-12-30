@@ -45,6 +45,19 @@ class LabCalculatorsTest extends TestCase
         $this->get('/tools/calculators/unknown')->assertNotFound();
     }
 
+    public function test_product_price_calculator_covers_costs_fees_and_margin(): void
+    {
+        $input = ['cost' => 60, 'packaging' => 5, 'shipping' => 10, 'fees' => 3, 'margin' => 25, 'price' => 100];
+        $values = Calculators::productPrice($input)['values'];
+        $this->assertSame([75.0, 77.32, 104.17, 22.0], [$values['cost'], $values['break_even'], $values['target'], $values['profit']]);
+        $this->assertSame(100.0, Calculators::productPrice(['cost' => 80, 'margin' => 20])['values']['target']);
+        $this->assertNull(Calculators::productPrice(['cost' => 80, 'fees' => 50, 'margin' => 50])['values']['target']);
+        $this->assertStringContainsString('تخسر 5.00', Calculators::productPrice(['cost' => 80, 'price' => 75])['meaning']);
+
+        $this->get('/tools/calculators/product-price?'.http_build_query($input))->assertOk()
+            ->assertSee('104.17')->assertSee('أقل من هدفك')->assertSee('FAQPage', false)->assertSee('أسئلة عن تسعير المنتجات');
+    }
+
     public function test_simulator_applies_declared_benchmarks_and_raises_rule_based_risks(): void
     {
         $result = CampaignSimulator::simulate(['budget' => 3000, 'audience_size' => 150000, 'channel' => 'instagram', 'cvr' => 3]);

@@ -1,5 +1,5 @@
 @extends('layouts.platform')
-@section('title', $tool->name.' — المختبر — أثر')
+@section('title', $tool->slug === 'product-price' ? 'حاسبة تسعير المنتجات مجاناً: سعر البيع وهامش الربح — أثر' : $tool->name.' — المختبر — أثر')
 @section('description', $tool->description)
 @section('content')
 <x-athar.schema :data="['@type' => 'WebApplication', 'name' => $tool->name, 'description' => $tool->description, 'url' => route('tools.calculator', $tool->slug), 'inLanguage' => 'ar', 'applicationCategory' => 'BusinessApplication', 'operatingSystem' => 'Web', 'isAccessibleForFree' => true, 'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'USD'], 'publisher' => ['@type' => 'Organization', 'name' => 'أثر', 'url' => route('home')]]" />
@@ -35,7 +35,12 @@
         <div class="side-box"><h3>كيف تُستخدم مع بقية المختبر</h3><p class="small muted" style="margin:0">احسب الرقم هنا، ثم ضعه في <a href="{{ route('tools.show', 'campaign-brief-builder') }}">موجز الحملة</a> كقاعدة إيقاف، أو جرّبه في <a href="{{ route('tools.simulator') }}">محاكي الحملة</a> قبل الإنفاق.</p></div>
     </div>
 </div></section>
+@if($tool->slug === 'product-price')
+@include('partials.pricing-faq')
+<x-athar.service-offer slug="pricing-profit-kit" lead="عندك أكثر من منتج؟" />
+@else
 <x-athar.service-offer :slug="$tool->slug === 'conversion-sample' ? 'sales-page-review' : 'pricing-review'" lead="تريد أن نحسبها لك على منتجاتك؟" />
+@endif
 @endsection
 @push('scripts')
 @include('partials.asset-actions-script')
@@ -51,6 +56,13 @@
     'ltv':function(){var a=val('avg_order'),p=val('orders_per_year'),y=val('years'),m=val('margin')/100,cac=val('cac'),ltv=a*p*y*m,r=cac>0?ltv/cac:null;var v=r===null?'':(r>=3?'نسبة صحية (≥ 3).':(r>=1?'نسبة ضعيفة (1–3): تربح لكن النمو بطيء ومكلف.':'تخسر على كل عميل: خفّض CAC أو ارفع التكرار والهامش.'));return {h:fmt(ltv)+' ريال',rows:[['الإيراد من العميل',fmt(a*p*y)+' ريال'],['هامش الربح',Math.round(m*100)+'٪'],['LTV',fmt(ltv)+' ريال'],['LTV : CAC',r===null?'— (أدخل CAC)':fmt(r,1)+' : 1']],m:'العميل الواحد يترك لك '+fmt(ltv)+' ريالاً ربحاً إجمالياً طوال علاقته بك. '+v+' أكبر رافعة عادةً هي عدد الطلبات في السنة، لا السعر.'}},
     'roas':function(){var rev=val('revenue'),s=val('spend'),m=val('margin')/100,roas=s>0?rev/s:null,be=m>0?1/m:null;var v=roas===null||be===null?'':(roas>=be*1.3?'الإعلانات مربحة بعد التكلفة.':(roas>=be?'على نقطة التعادل تقريباً: أي ارتفاع في التكلفة يحوّلها إلى خسارة.':'الإعلانات تخسر: كل ريال إعلان يعيد أقل من تكلفته بعد هامش الربح.'));return {h:roas===null?'—':fmt(roas,2)+'×',rows:[['الإيراد',fmt(rev)+' ريال'],['الإنفاق',fmt(s)+' ريال'],['ROAS',roas===null?'—':fmt(roas,2)+'×'],['نقطة التعادل',be===null?'—':fmt(be,2)+'× (1 ÷ الهامش)']],m:roas===null?'أدخل إنفاقاً أكبر من صفر.':'كل ريال إعلان أعاد '+fmt(roas,2)+' ريالاً إيراداً. '+v}},
     'conversion-sample':function(){var vis=val('visitors'),con=val('conversions'),lift=val('lift')/100,rate=vis>0?con/vis:null,n=null;if(rate!==null&&rate>0&&rate<1&&lift>0){var d=rate*lift;n=Math.ceil(16*rate*(1-rate)/(d*d))}return {h:rate===null?'—':fmt(rate*100,2)+'٪',rows:[['الزيارات',fmt(vis)],['التحويلات',fmt(con)],['معدل التحويل',rate===null?'—':fmt(rate*100,2)+'٪'],['العينة لكل نسخة',n===null?'—':fmt(n)+' زيارة']],m:rate===null?'أدخل زيارات أكبر من صفر.':'من كل 100 زائر يتحوّل '+fmt(rate*100,1)+'. لكشف تحسين نسبي قدره '+Math.round(lift*100)+'٪ تحتاج '+(n===null?'—':fmt(n))+' زيارة لكل نسخة قبل أن تحكم؛ قبل ذلك الفرق ضجيج.'}}
+  };
+  calc['product-price']=function(){
+    var pos=function(k){return Math.max(0,val(k))},c=pos('cost')+pos('packaging')+pos('shipping')+pos('marketing')+pos('other'),f=pos('fees')/100,m=pos('margin')/100,p=pos('price');
+    var up=function(n){return Math.ceil(Number((n*100).toFixed(6)))/100};
+    var be=c>0&&f<1?up(c/(1-f)):null,t=c>0&&f+m<1?up(c/(1-f-m)):null,g=c>0&&p>0?Math.round((p*(1-f)-c)*100)/100:null;
+    var msg=c<=0?'أدخل تكلفة المنتج أولاً.':t===null?'مجموع الرسوم والهامش يبلغ 100٪ أو أكثر، ولا يوجد سعر يحقق ذلك. خفّض أحدهما.':g===null?'هذا السعر يغطي التكلفة والرسوم ويترك لك الهامش الذي طلبته.':g<0?'تخسر '+fmt(-g,2)+' في كل طلب بسعرك الحالي.':p>=t?'سعرك الحالي يحقق هدفك، ويترك لك '+fmt(g,2)+' من كل طلب.':'سعرك الحالي يترك لك '+fmt(g,2)+' من كل طلب، وهو أقل من هدفك.';
+    return {h:t===null?'—':fmt(t,2),rows:[['التكلفة الكاملة للطلب',fmt(c,2)],['أقل سعر بلا خسارة',be===null?'—':fmt(be,2)],['ربح الطلب بسعرك الحالي',g===null?'— (أدخل سعرك)':fmt(g,2)],['هامشك الحالي',g===null?'—':fmt(g/p*100,1)+'٪']],m:msg};
   };
   function render(){var fn=calc[slug];if(!fn)return;var r=fn();var h=root.querySelector('[data-headline]');h.textContent=r.h;var tb=root.querySelector('[data-rows]');tb.innerHTML='';r.rows.forEach(function(row){var tr=document.createElement('tr'),th=document.createElement('th'),td=document.createElement('td');th.scope='row';th.textContent=row[0];td.textContent=row[1];tr.appendChild(th);tr.appendChild(td);tb.appendChild(tr)});root.querySelector('[data-meaning]').textContent=r.m;
     var copy=document.getElementById('calc-copy');copy.value=root.querySelector('.kicker').textContent+': '+r.h+'\n'+r.rows.map(function(x){return x[0]+': '+x[1]}).join('\n')+'\n'+r.m}

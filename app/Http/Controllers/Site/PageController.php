@@ -40,7 +40,9 @@ class PageController extends Controller
             'message' => ['required', 'string', 'min:10', 'max:5000'], 'website' => ['nullable', 'string', 'max:255'],
             'product' => ['nullable', 'string', 'max:120'],
         ]);
-        $isSpam = ! empty($data['website']);
+        // The same person sending the same text again adds nothing; bots post each message several times.
+        $isSpam = ! empty($data['website'])
+            || ContactMessage::query()->where('status', '!=', 'spam')->where('email', Str::lower($data['email']))->where('message', $data['message'])->where('created_at', '>', now()->subDay())->exists();
         ContactMessage::query()->create([
             'user_id' => $request->user()?->id, 'name' => $data['name'], 'email' => Str::lower($data['email']), 'message' => $data['message'],
             'status' => $isSpam ? 'spam' : 'new',
