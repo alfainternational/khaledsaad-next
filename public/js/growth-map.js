@@ -45,7 +45,7 @@
     var refs = items.map(function (i) { return i.ref; }), before = marks.slice();
     marks = marks.filter(function (r) { return refs.indexOf(r) < 0; }).concat(done ? refs : []);
     refresh();
-    save(refs, done).catch(function () { marks = before; refresh(); panel.querySelector('[data-note]').textContent = 'لم يُحفظ التغيير. تحقق من الاتصال وحاول مرة أخرى.'; });
+    save(refs, done).catch(function () { marks = before; refresh(); var note=panel.querySelector('[data-note]');if(note)note.textContent = 'لم يُحفظ التغيير. تحقق من الاتصال وحاول مرة أخرى.'; });
   }
 
   /* الخريطة: مشروعي في الوسط، ومسار في كل جهة، وكل هدف زر يفتح أدواته. الإحداثيات على لوحة 1280×600. */
@@ -140,17 +140,25 @@
     title.focus({ preventScroll: true });
   }
 
+  var previousAnimatedPath = null;
+  function animateSelection() {
+    if (at.path !== previousAnimatedPath && at.path && window.gsap && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      var branch = lines.querySelector('[data-branch="' + at.path + '"]');
+      if (branch) window.gsap.fromTo(branch.querySelectorAll('.gmap-trunk,.gmap-link'), {opacity:.12}, {opacity:1,duration:.36,stagger:.035,ease:'power2.out',clearProps:'opacity',overwrite:true});
+    }
+    previousAnimatedPath = at.path;
+  }
   function show(path, goal, item) {
     var p = pathOf(path), g = goalOf(p, goal), i = g && g.items.filter(function (x) { return x.ref === item && x.inside; })[0];
     if (p && !at.path) opener = document.activeElement;
     at = { path: p ? p.key : null, goal: g ? g.key : null, item: i ? i.ref : null };
-    renderPanel(); refresh();
+    renderPanel(); refresh(); animateSelection();
     if (!p && opener && document.contains(opener)) opener.focus({ preventScroll: true });
   }
   function go(path, goal, item) {
     show(path, goal, item);
     var hash = at.path ? '#map/' + [at.path, at.goal, at.item].filter(Boolean).map(encodeURIComponent).join('/') : location.pathname + location.search;
-    if (at.path ? location.hash !== hash : location.hash) history.pushState(null, '', hash);
+    if (at.path ? location.hash !== hash : location.hash.indexOf('#map/') === 0) history.pushState(null, '', hash);
     if (at.goal && window.atharEvent) window.atharEvent(at.item ? 'map.tool' : 'map.goal', { path: at.path, goal: at.goal, item: at.item });
   }
   function back() { if (at.item) go(at.path, at.goal); else if (at.goal) go(at.path); else go(); }
@@ -181,6 +189,11 @@
   root.addEventListener('click', function (e) { if (e.target === root && at.path) go(); });
   $('.gmap-list').addEventListener('click', function (e) { var s = e.target.closest('summary'); if (!s) return; e.preventDefault(); go(s.closest('[data-path]').dataset.path, s.parentNode.dataset.goal); });
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab' && at.path && !find.open) {
+      var controls = Array.from(panel.querySelectorAll('a[href],button,input,iframe,[tabindex="0"]')).filter(function(n){return !n.disabled&&!n.hidden;});
+      if (controls.length && e.shiftKey && (document.activeElement === controls[0] || document.activeElement === panel.querySelector('h2'))) { e.preventDefault(); controls[controls.length-1].focus(); }
+      else if (controls.length && !e.shiftKey && document.activeElement === controls[controls.length-1]) { e.preventDefault(); controls[0].focus(); }
+    }
     if (e.ctrlKey || e.metaKey || e.altKey || find.open || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox') return;
     if (e.key === 'Escape' && at.path) back();
     else if (e.code === 'KeyF' && root.getBoundingClientRect().bottom > 80) { e.preventDefault(); openFind(); }
@@ -188,3 +201,4 @@
   window.addEventListener('popstate', fromUrl);
   fromUrl();
 })();
+
