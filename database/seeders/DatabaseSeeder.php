@@ -70,5 +70,6 @@ class DatabaseSeeder extends Seeder
         // المرحلة 4 (الاكتمال): قواعد توجيه تغطي المسارات الـ12.
         $this->call(StageFourCompletionSeeder::class);
         $this->callWith(EditorialContentSeeder::class, ['freshInstall' => true]);
+        $this->call(PricingArticleSeeder::class);
     }
 }

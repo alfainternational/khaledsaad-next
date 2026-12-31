@@ -84,7 +84,11 @@
 </div></section>
 @endif
 </article>
+@if($tool?->slug === 'product-price')
+<x-athar.service-offer slug="pricing-profit-kit" lead="عندك أكثر من منتج؟" />
+@else
 <x-athar.service-offer slug="marketing-plan-30-days" lead="تريد خطة مكتوبة لمشروعك أنت؟" />
+@endif
 @endsection
 @push('scripts')
 <script nonce="{{ $cspNonce }}">
