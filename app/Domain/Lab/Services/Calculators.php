@@ -62,8 +62,8 @@ class Calculators
             'headline' => $target === null ? '—' : number_format($target, 2),
             'label' => 'السعر الذي يحقق هامشك',
             'rows' => [
-                ['التكلفة الكاملة للطلب', number_format($cost, 2)],
-                ['أقل سعر بلا خسارة', $breakEven === null ? '—' : number_format($breakEven, 2)],
+                ['تكاليف الطلب قبل رسوم الدفع', number_format($cost, 2)],
+                ['أقل سعر يغطي هذه التكاليف', $breakEven === null ? '—' : number_format($breakEven, 2)],
                 ['ربح الطلب بسعرك الحالي', $profit === null ? '— (أدخل سعرك)' : number_format($profit, 2)],
                 ['هامشك الحالي', $current === null ? '—' : number_format($current * 100, 1).'٪'],
             ],

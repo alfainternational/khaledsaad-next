@@ -18,7 +18,7 @@
             <div class="field"><label for="f-{{ $field['key'] }}">{{ $field['label'] }}</label><input id="f-{{ $field['key'] }}" name="{{ $field['key'] }}" type="number" step="any" min="0" value="{{ $input[$field['key']] }}" data-calc-input="{{ $field['key'] }}"></div>
             @endforeach
         </div>
-        <div class="btn-row"><button class="btn btn-secondary" type="submit">احسب</button><span class="small muted">النتيجة تتحدث فوراً وأنت تكتب؛ زر «احسب» للمتصفحات بلا JavaScript.</span></div>
+        <div class="btn-row"><button class="btn btn-secondary" type="submit">احسب</button><span class="small muted">{{ $tool->slug === 'product-price' ? 'الأرقام المعبأة مثال لطلب من قطعة واحدة. اكتب أرقامك وتتحدث النتيجة فوراً.' : 'النتيجة تتحدث فوراً وأنت تكتب.' }}</span></div>
     </form>
     <div class="stack" style="gap:16px">
         <div class="card calc-result" id="calc-result" data-calc-result>
@@ -62,7 +62,7 @@
     var up=function(n){return Math.ceil(Number((n*100).toFixed(6)))/100};
     var be=c>0&&f<1?up(c/(1-f)):null,t=c>0&&f+m<1?up(c/(1-f-m)):null,g=c>0&&p>0?Math.round((p*(1-f)-c)*100)/100:null;
     var msg=c<=0?'أدخل تكلفة المنتج أولاً.':t===null?'مجموع الرسوم والهامش يبلغ 100٪ أو أكثر، ولا يوجد سعر يحقق ذلك. خفّض أحدهما.':g===null?'هذا السعر يغطي التكلفة والرسوم ويترك لك الهامش الذي طلبته.':g<0?'تخسر '+fmt(-g,2)+' في كل طلب بسعرك الحالي.':p>=t?'سعرك الحالي يحقق هدفك، ويترك لك '+fmt(g,2)+' من كل طلب.':'سعرك الحالي يترك لك '+fmt(g,2)+' من كل طلب، وهو أقل من هدفك.';
-    return {h:t===null?'—':fmt(t,2),rows:[['التكلفة الكاملة للطلب',fmt(c,2)],['أقل سعر بلا خسارة',be===null?'—':fmt(be,2)],['ربح الطلب بسعرك الحالي',g===null?'— (أدخل سعرك)':fmt(g,2)],['هامشك الحالي',g===null?'—':fmt(g/p*100,1)+'٪']],m:msg};
+    return {h:t===null?'—':fmt(t,2),rows:[['تكاليف الطلب قبل رسوم الدفع',fmt(c,2)],['أقل سعر يغطي هذه التكاليف',be===null?'—':fmt(be,2)],['ربح الطلب بسعرك الحالي',g===null?'— (أدخل سعرك)':fmt(g,2)],['هامشك الحالي',g===null?'—':fmt(g/p*100,1)+'٪']],m:msg};
   };
   function render(){var fn=calc[slug];if(!fn)return;var r=fn();var h=root.querySelector('[data-headline]');h.textContent=r.h;var tb=root.querySelector('[data-rows]');tb.innerHTML='';r.rows.forEach(function(row){var tr=document.createElement('tr'),th=document.createElement('th'),td=document.createElement('td');th.scope='row';th.textContent=row[0];td.textContent=row[1];tr.appendChild(th);tr.appendChild(td);tb.appendChild(tr)});root.querySelector('[data-meaning]').textContent=r.m;
     var copy=document.getElementById('calc-copy');copy.value=root.querySelector('.kicker').textContent+': '+r.h+'\n'+r.rows.map(function(x){return x[0]+': '+x[1]}).join('\n')+'\n'+r.m}
