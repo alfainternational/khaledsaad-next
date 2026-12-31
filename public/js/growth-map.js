@@ -46,52 +46,78 @@
     var refs = items.map(function (i) { return i.ref; }), before = marks.slice();
     marks = marks.filter(function (r) { return refs.indexOf(r) < 0; }).concat(done ? refs : []);
     refresh();
-    save(refs, done).catch(function () { marks = before; refresh(); panel.querySelector('[data-note]').textContent = 'لم يُحفظ التغيير. تحقق من الاتصال وحاول مرة أخرى.'; });
+    save(refs, done).catch(function () { marks = before; refresh(); var note=panel.querySelector('[data-note]');if(note)note.textContent = 'لم يُحفظ التغيير. تحقق من الاتصال وحاول مرة أخرى.'; });
   }
 
-  /* العجلة: كل خط في العمود أداة أو مادة، ويمتلئ حين تنهيها. */
-  var CX = 600, CY = 500, STEP = 42, groups = {};
-  function point(r, deg) { var a = (deg - 90) * Math.PI / 180; return [CX + r * Math.cos(a), CY + r * Math.sin(a)]; }
+  /* Atlas: every published goal is named and directly reachable; original routes and marks remain unchanged. */
+  var CX = 640, CY = 258, groups = {};
+  var layout = {
+    pricing: { hub:[803,178], label:[1085,20], side:1 },
+    marketing: { hub:[475,178], label:[195,20], side:-1 },
+    customer: { hub:[838,350], label:[1085,283], side:1 },
+    operations: { hub:[442,350], label:[195,283], side:-1 },
+    learning: { hub:[640,431], label:[640,488], side:0 }
+  };
   function buildWheel() {
-    [150, 232, 408].forEach(function (r) { draw('circle', { cx: CX, cy: CY, r: r, class: 'gmap-ring' }, svg); });
-    paths.forEach(function (p) {
-      var g = draw('g', { class: 'gmap-sector', style: 'color:' + color(p) }, svg), node = point(150, 0), n = p.goals.length;
-      var a = point(408, -STEP / 2 + 1.5), b = point(408, STEP / 2 - 1.5);
-      draw('path', { d: 'M' + point(0, 0) + ' L' + point(445, -STEP / 2) + ' A445 445 0 0 1 ' + point(445, STEP / 2) + ' Z', class: 'gmap-hit' }, g);
-      draw('line', { x1: CX, y1: CY, x2: node[0], y2: node[1], class: 'gmap-link' }, g);
-      draw('path', { d: 'M' + a + ' A408 408 0 0 1 ' + b, class: 'gmap-arc' }, g);
-      p.goals.forEach(function (goal, i) {
-        var deg = (i - (n - 1) / 2) * (n > 4 ? 7.6 : 9), foot = point(232, deg), c1 = point(195, 0), c2 = point(190, deg);
-        var col = draw('g', { class: 'gmap-col', 'data-goal': goal.key }, g);
-        draw('path', { d: 'M' + node + ' C' + c1 + ' ' + c2 + ' ' + foot, class: 'gmap-link' }, col);
-        draw('rect', { x: CX - 16, y: CY - 400, width: 32, height: 165, transform: 'rotate(' + deg + ' ' + CX + ' ' + CY + ')', class: 'gmap-hit' }, col);
-        draw('title', {}, col).textContent = goal.title;
-        goal.items.forEach(function (item, j) {
-          var y = CY - 246 - j * 25;
-          // مربع: أداة تعمل هنا. دائرة: مادة للقراءة.
-          var cell = draw('rect', { x: CX - (item.inside ? 11 : 9), y: y - 18, width: item.inside ? 22 : 18, height: 18, rx: item.inside ? 4 : 9, transform: 'rotate(' + deg + ' ' + CX + ' ' + CY + ')', class: 'gmap-cell', 'data-ref': item.ref }, col);
-          draw('title', {}, cell).textContent = item.type + ': ' + item.title;
+    var defs=draw('defs',{},svg), pattern=draw('pattern',{id:'atlas-dot-grid',width:20,height:20,patternUnits:'userSpaceOnUse'},defs);
+    draw('circle',{cx:2,cy:2,r:.7,class:'atlas-dot'},pattern);
+    draw('ellipse',{cx:CX,cy:CY,rx:410,ry:249,fill:'url(#atlas-dot-grid)'},svg);
+    [[132,115],[216,179],[295,224]].forEach(function (r,index) {
+      draw('ellipse',{cx:CX,cy:CY,rx:r[0],ry:r[1],class:'gmap-ring atlas-ring','stroke-dasharray':index===1?'':'2 6'},svg);
+    });
+    paths.forEach(function(p,index) {
+      var l=layout[p.key] || {hub:[640,431],label:[640,488],side:0}, hx=l.hub[0],hy=l.hub[1], g=draw('g',{class:'gmap-sector','data-path':p.key,style:'color:'+color(p)},svg);
+      draw('path',{d:'M'+CX+' '+CY+' Q'+((CX+hx)/2)+' '+hy+' '+hx+' '+hy,class:'gmap-link atlas-trunk'},g);
+      draw('circle',{cx:hx,cy:hy,r:22,class:'gmap-halo atlas-halo'},g);
+      draw('circle',{cx:hx,cy:hy,r:11,class:'gmap-node'},g);
+      draw('circle',{cx:hx,cy:hy,r:3,class:'atlas-node-center'},g);
+      var heading=draw('g',{class:'atlas-path-label',role:'button',tabindex:'0','aria-label':p.title},g);
+      draw('text',{x:l.label[0],y:l.label[1]+5,'text-anchor':'middle',class:'atlas-label'},heading).textContent=p.title;
+      heading.addEventListener('click',function(){go(p.key);});
+      heading.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go(p.key);}});
+      p.goals.forEach(function(goal,j){
+        var n=p.goals.length,x=l.side?l.label[0]:640+(j-(n-1)/2)*185,y=l.side?l.label[1]+50+j*(n>4?43:49):553, ex=l.side?x-l.side*87:x, ey=l.side?y:y-19;
+        var col=draw('g',{class:'gmap-col atlas-goal','data-goal':goal.key,role:'button',tabindex:'0','aria-label':goal.title},g);
+        var curve=l.side?'M'+hx+' '+hy+' C'+(hx+(ex-hx)*.42)+' '+hy+' '+(ex-(ex-hx)*.25)+' '+ey+' '+ex+' '+ey:'M'+hx+' '+hy+' C'+hx+' '+(hy+35)+' '+x+' '+(ey-32)+' '+ex+' '+ey;
+        draw('path',{d:curve,class:'gmap-link atlas-branch'},col);
+        draw('circle',{cx:ex,cy:ey,r:3.4,class:'gmap-node'},col);
+        draw('rect',{x:x-88,y:y-18,width:176,height:37,rx:7,class:'atlas-goal-box'},col);
+        var words=goal.title.split(' '),line1='',line2='';
+        words.forEach(function(word){if(!line2&&(line1+' '+word).trim().length<=20)line1=(line1+' '+word).trim();else line2=(line2+' '+word).trim();});
+        if(!line1){line1=line2;line2='';}
+        var title=draw('text',{x:x+65,y:y+(line2?-3:5),'text-anchor':'start',direction:'rtl',class:'atlas-goal-text'},col);
+        draw('tspan',{x:x+65},title).textContent=line1;
+        if(line2)draw('tspan',{x:x+65,dy:14},title).textContent=line2;
+        draw('title',{},col).textContent=goal.title;
+        goal.items.slice(0,7).forEach(function(item,k){
+          var h=item.inside?13:item.type==='مدفوع'?5:8;
+          var cell=draw('rect',{x:x-79+k*3.7,y:y+6-h,width:2.4,height:h,rx:1,class:'gmap-cell atlas-bar','data-ref':item.ref},col);
+          draw('title',{},cell).textContent=item.type+': '+item.title;
         });
-        col.addEventListener('click', function (e) { if (at.path === p.key || current() === p.key) { e.stopPropagation(); go(p.key, goal.key); } });
+        col.addEventListener('click',function(e){e.stopPropagation();go(p.key,goal.key);});
+        col.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go(p.key,goal.key);}});
       });
-      draw('circle', { cx: node[0], cy: node[1], r: 22, class: 'gmap-halo' }, g);
-      draw('circle', { cx: node[0], cy: node[1], r: 12, class: 'gmap-node' }, g);
-      draw('text', { x: CX, y: CY - 422, 'text-anchor': 'middle', class: 'gmap-label' }, g).textContent = p.title;
-      g.addEventListener('click', function () { go(p.key); });
-      groups[p.key] = g;
+      groups[p.key]=g;
     });
-    draw('circle', { cx: CX, cy: CY, r: 52, class: 'gmap-core' }, svg);
-    draw('text', { x: CX, y: CY + 7, 'text-anchor': 'middle', class: 'gmap-core-label' }, svg).textContent = 'مشروعي';
+    var core=draw('g',{class:'atlas-core-button',role:'button',tabindex:'0','aria-label':'ابدأ بتشخيص مشروعك'},svg);
+    draw('circle',{cx:CX,cy:CY,r:79,class:'atlas-core-outline'},core);
+    draw('circle',{cx:CX,cy:CY,r:66,class:'gmap-core'},core);
+    draw('path',{d:'M640 238v-23m0 12c-12 0-18-6-18-15 12 0 18 7 18 15m0 8c12 0 18-6 18-15-12 0-18 7-18 15',class:'atlas-sprout',fill:'none'},core);
+    draw('text',{x:CX,y:CY+7,'text-anchor':'middle',class:'gmap-core-label'},core).textContent='مشروعي';
+    draw('text',{x:CX,y:CY+29,'text-anchor':'middle',class:'atlas-core-sub'},core).textContent='ابدأ من هنا';
+    function startProject(){var link=$('.gmap-help'); if(link) window.location.href=link.href;}
+    core.addEventListener('click',startProject);
+    core.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();startProject();}});
   }
-  function current() { return paths[turn].key; }
+  function current() { return paths[turn] && paths[turn].key; }
+  var animatedPath=null;
   function spin() {
-    paths.forEach(function (p, i) {
-      var half = Math.floor(paths.length / 2), slot = ((i - turn + half) % paths.length + paths.length) % paths.length - half, g = groups[p.key];
-      // الاتجاه عربي: المسار التالي على اليسار.
-      g.style.transform = 'rotate(' + (-slot * STEP) + 'deg)';
-      g.classList.toggle('is-on', slot === 0);
-      g.style.opacity = slot === 0 ? 1 : Math.abs(slot) === 1 ? .75 : .45;
-    });
+    paths.forEach(function(p){var g=groups[p.key];g.classList.toggle('is-on',at.path===p.key);g.classList.toggle('atlas-dim',!!at.path&&at.path!==p.key);});
+    if(at.path && animatedPath!==at.path && window.gsap && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){
+      var lines=groups[at.path].querySelectorAll('.atlas-branch,.atlas-trunk');
+      window.gsap.fromTo(lines,{opacity:.22},{opacity:1,duration:.32,stagger:.025,ease:'power2.out',clearProps:'opacity',overwrite:true});
+    }
+    animatedPath=at.path;
   }
 
   function refresh() {
@@ -115,12 +141,12 @@
 
   function renderHead() {
     var p = at.path ? pathOf(at.path) : null, shown = paths[turn];
-    $('[data-title]').textContent = p ? p.title : intro.title;
-    $('[data-description]').textContent = p ? p.description : intro.text;
-    $('.gmap-help').hidden = !!p;
+    $('[data-title]').textContent = intro.title;
+    $('[data-description]').textContent = intro.text;
+    $('.gmap-help').hidden = false;
     root.style.setProperty('--map-now', color(shown));
     tabs.replaceChildren.apply(tabs, paths.map(function (x) { return el('button', { type: 'button', style: '--dot:' + color(x), 'aria-pressed': String(x === (p || (wheelShown() ? shown : null))), text: x.title, onclick: function () { go(x.key); } }); }));
-    goals.hidden = !wheelShown();
+    goals.hidden = true;
     goals.replaceChildren.apply(goals, shown.goals.map(function (g) { return el('button', { type: 'button', 'aria-pressed': String(at.path === shown.key && at.goal === g.key), onclick: function () { go(shown.key, g.key); } }, [document.createTextNode(g.title + ' '), el('small', { text: String(g.items.length) })]); }));
     var goal = goalOf(p, at.goal), item = goal && goal.items.filter(function (i) { return i.ref === at.item; })[0];
     var trail = p ? [['الخريطة', null], [p.title, [p.key]], goal && [goal.title, [p.key, goal.key]], item && [item.title, []]].filter(Boolean) : [];
@@ -131,7 +157,7 @@
 
   function renderPanel() {
     var p = pathOf(at.path);
-    if (!p) { panel.hidden = true; panel.replaceChildren(); root.classList.remove('is-open', 'is-tool'); document.documentElement.classList.remove('gmap-locked'); return; }
+    if (!p) { if($('.atlas-backdrop'))$('.atlas-backdrop').hidden=true; panel.hidden = true; panel.replaceChildren(); root.classList.remove('is-open', 'is-tool'); document.documentElement.classList.remove('gmap-locked'); return; }
     var goal = goalOf(p, at.goal), item = goal && goal.items.filter(function (i) { return i.ref === at.item; })[0], body = [];
     var head = el('div', { class: 'gmap-panel-bar' }, [el('button', { type: 'button', class: 'gmap-btn', onclick: back }, [document.createTextNode('رجوع '), el('kbd', { text: 'Esc' })]), item && el('a', { class: 'gmap-btn', href: item.url, text: 'افتح في صفحة كاملة' })]);
     var title = el('h2', { tabindex: '-1', text: (item || goal || p).title });
@@ -155,9 +181,9 @@
     }
     panel.style.setProperty('--map-now', color(p));
     panel.replaceChildren.apply(panel, [head].concat(body, [el('p', { class: 'gmap-note small', 'data-note': '', role: 'status', text: root.dataset.save ? '' : 'تقدّمك محفوظ في هذا المتصفح. مع حساب مجاني تجده في أي جهاز.' }), item || goal ? doneButton(item ? [item] : steps(goal.items)) : null].filter(Boolean)));
-    panel.hidden = false; panel.scrollTop = 0;
+    panel.hidden = false; if($('.atlas-backdrop'))$('.atlas-backdrop').hidden=false; panel.scrollTop = 0;
     root.classList.add('is-open'); root.classList.toggle('is-tool', !!item);
-    document.documentElement.classList.toggle('gmap-locked', !wheelShown());
+    document.documentElement.classList.add('gmap-locked');
     title.focus({ preventScroll: true });
   }
 
@@ -172,7 +198,7 @@
   function go(path, goal, item) {
     show(path, goal, item);
     var hash = at.path ? '#map/' + [at.path, at.goal, at.item].filter(Boolean).map(encodeURIComponent).join('/') : location.pathname + location.search;
-    if (at.path ? location.hash !== hash : location.hash) history.pushState(null, '', hash);
+    if (at.path ? location.hash !== hash : location.hash.indexOf('#map/')===0) history.pushState(null, '', hash);
     if (at.goal && window.atharEvent) window.atharEvent(at.item ? 'map.tool' : 'map.goal', { path: at.path, goal: at.goal, item: at.item });
   }
   function back() { if (at.item) go(at.path, at.goal); else if (at.goal) go(at.path); else go(); }
@@ -206,11 +232,15 @@
   wheel.addEventListener('click', function (e) { if (wheel.dataset.dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
   $('.gmap-list').addEventListener('click', function (e) { var s = e.target.closest('summary'); if (!s) return; e.preventDefault(); go(s.closest('[data-path]').dataset.path, s.parentNode.dataset.goal); });
   document.addEventListener('keydown', function (e) {
+    if(e.key==='Tab' && at.path && !find.open){var controls=Array.from(panel.querySelectorAll('a[href],button,input,iframe,[tabindex="0"]')).filter(function(x){return !x.disabled&&!x.hidden;});if(controls.length){if(e.shiftKey&&document.activeElement===controls[0]){e.preventDefault();controls[controls.length-1].focus();}else if(!e.shiftKey&&document.activeElement===controls[controls.length-1]){e.preventDefault();controls[0].focus();}}}
     if (e.ctrlKey || e.metaKey || e.altKey || find.open || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox') return;
     if (e.key === 'Escape' && at.path) back();
     else if (e.code === 'KeyF' && root.getBoundingClientRect().bottom > 80) { e.preventDefault(); openFind(); }
   });
   window.addEventListener('popstate', fromUrl);
-  var wide = wheelShown(); window.addEventListener('resize', function () { if (wide !== wheelShown()) { wide = !wide; renderHead(); document.documentElement.classList.toggle('gmap-locked', !!at.path && !wide); } });
+  var backdrop=$('.atlas-backdrop');
+  if(backdrop) backdrop.addEventListener('click',function(){go();});
+  var wide = wheelShown(); window.addEventListener('resize', function () { if (wide !== wheelShown()) { wide = !wide; renderHead(); document.documentElement.classList.toggle('gmap-locked', !!at.path); } });
   fromUrl();
 })();
+
