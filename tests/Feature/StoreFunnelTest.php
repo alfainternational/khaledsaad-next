@@ -23,7 +23,7 @@ class StoreFunnelTest extends TestCase
     {
         $item = collect(require database_path('store-catalog.php'))->firstWhere('slug', 'sales-page-review');
 
-        return StoreProduct::query()->create($item + ['currency' => 'USD', 'status' => 'published', 'published_at' => now()]);
+        return StoreProduct::query()->create(['price' => 3900] + $item + ['currency' => 'USD', 'status' => 'published', 'published_at' => now()]);
     }
 
     private function order(StoreProduct $product, array $attrs = []): StoreOrder

@@ -27,7 +27,7 @@
             <article class="card featured-plan">
                 <x-athar.kicker>خطة</x-athar.kicker>
                 <h2>{{ $plan->name }}</h2>
-                <p class="price">{{ number_format($plan->price / 100, 2) }} <span>{{ $plan->currency }} / شهر</span></p>
+                <p class="price">@php($due = \App\Support\Sale::price((int) $plan->price)){{ number_format($due / 100, $due % 100 ? 2 : 0) }} <span>{{ $plan->currency }} / شهر</span>@if($due < $plan->price) <s class="price-before"><span class="sr-only">بدلاً من</span> {{ number_format($plan->price / 100, $plan->price % 100 ? 2 : 0) }}</s>@endif</p>
                 <p class="card-desc">{{ $plan->credits }} رصيد. تجديد يدوي بدفعة مستقلة؛ لا يوجد خصم متكرر تلقائي.</p>
                 @if($workspaces->isNotEmpty())
                     @if($paymentsEnabled)

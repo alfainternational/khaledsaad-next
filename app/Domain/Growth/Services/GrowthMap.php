@@ -16,6 +16,15 @@ use Illuminate\Support\Facades\DB;
  */
 class GrowthMap
 {
+    /** رسم كل مسار، يُستخدم في الخريطة وفي بطاقات الأدوات. */
+    public const ICONS = [
+        'pricing' => 'M5 17h14M7 14V9m5 5V5m5 9V2M3 21h18',
+        'marketing' => 'M3 12h5l11-5v10l-11-5m0 0 2 8h4l-2-6m9-5 2-2m-2 7 2 2',
+        'customer' => 'M12 20s-8-4.5-8-10a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 5.5-8 10-8 10Z',
+        'operations' => 'M12 2v5m0 10v5M2 12h5m10 0h5M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3M8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0Z',
+        'learning' => 'M3 6l9-3 9 3v14l-9-3-9 3V6Zm9-3v14',
+    ];
+
     /** path => [title, description, goals: key => [title, question, items]] — an item is "type:slug". */
     private const PATHS = [
         'pricing' => ['التسعير والربحية', 'اعرف ما يبقى لك من كل طلب قبل أن تبيع أكثر.', [
@@ -39,7 +48,7 @@ class GrowthMap
         ]],
         'operations' => ['التشغيل والأتمتة', 'وقت أقل في التكرار، وأرقام تعرف مصدرها.', [
             'tracking' => ['تتبّع مصدر عملائك', 'من أين جاء هذا الطلب؟', ['tool:utm-builder', 'article:utm-links-what-to-tag-and-how-to-read-them', 'course:measurement-analytics-cro']],
-            'assistant' => ['استخدم الذكاء الاصطناعي في عملك', 'ماذا أكتب له ليفيدني؟', ['tool:prompt-builder', 'article:ai-writing-without-sounding-like-everyone-else', 'course:ai-in-marketing']],
+            'assistant' => ['استخدم الذكاء الاصطناعي', 'ماذا أكتب له ليفيدني؟', ['tool:prompt-builder', 'article:ai-writing-without-sounding-like-everyone-else', 'course:ai-in-marketing']],
             'automation' => ['أتمت مهمة', 'ما المهمة التي تتكرر كل يوم؟', ['course:automation-workflows', 'store:automate-one-task']],
             'identity' => ['وحّد هوية مشروعك', 'هل يتكلم موقعي بصوت واحد؟', ['tool:brand-profile']],
         ]],
@@ -64,7 +73,7 @@ class GrowthMap
                     $built[] = ['key' => $goalKey, 'title' => $goalTitle, 'question' => $question, 'items' => $found];
                 }
             }
-            $paths[] = ['key' => $key, 'title' => $title, 'description' => $description, 'goals' => $built];
+            $paths[] = ['key' => $key, 'title' => $title, 'description' => $description, 'icon' => self::ICONS[$key], 'goals' => $built];
         }
 
         return $paths;

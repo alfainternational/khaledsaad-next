@@ -52,14 +52,15 @@ class StoreCheckoutController extends Controller
 
         $isTest = config('services.paypal.mode') !== 'live';
         $funnel->track($request, 'store.checkout', $product);
+        $amount = $product->amountDue();
         $order = StoreOrder::query()
             ->where('is_test', $isTest)->where('user_id', $request->user()->id)->where('store_product_id', $product->id)
-            ->where('status', 'pending')->where('amount', $product->price)->where('currency', $product->currency)
+            ->where('status', 'pending')->where('amount', $amount)->where('currency', $product->currency)
             ->where('locale', app()->getLocale())->where('created_at', '>=', now()->subMinutes(self::REUSE_PENDING_MINUTES))
             ->latest('id')->first()
             ?? StoreOrder::query()->create([
                 'public_id' => (string) Str::uuid(), 'user_id' => $request->user()->id, 'store_product_id' => $product->id,
-                'product_title' => $product->text('title'), 'locale' => app()->getLocale(), 'amount' => $product->price, 'currency' => $product->currency, 'status' => 'pending',
+                'product_title' => $product->text('title'), 'locale' => app()->getLocale(), 'amount' => $amount, 'currency' => $product->currency, 'status' => 'pending',
                 'type' => $product->type, 'delivery_days' => $product->delivery_days,
                 'source' => StoreFunnel::source($request), 'is_test' => $isTest,
             ]);

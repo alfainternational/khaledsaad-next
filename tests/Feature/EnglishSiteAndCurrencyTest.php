@@ -24,7 +24,7 @@ class EnglishSiteAndCurrencyTest extends TestCase
     {
         $item = collect(require database_path('store-catalog.php'))->firstWhere('slug', $slug);
 
-        return StoreProduct::query()->create($item + ['currency' => 'USD', 'status' => 'published', 'published_at' => now()]);
+        return StoreProduct::query()->create(['price' => 3900] + $item + ['currency' => 'USD', 'status' => 'published', 'published_at' => now()]);
     }
 
     public function test_every_catalog_product_has_a_complete_english_version(): void

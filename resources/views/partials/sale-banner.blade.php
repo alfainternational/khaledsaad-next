@@ -1,0 +1,4 @@
+@if(\App\Support\Sale::active())
+<div class="sale-banner" role="region" aria-label="{{ __('عرض العام الجديد') }}"><p><strong>{{ __('عرض العام الجديد: خصم :percent% على كل الأسعار', ['percent' => \App\Support\Sale::percent()]) }}</strong> <span>{{ __('ينتهي :end', ['end' => \App\Support\Sale::endLabel()]) }}</span> <b class="sale-clock" data-sale-ends="{{ \App\Support\Sale::endsAt()->toIso8601String() }}" dir="ltr" hidden></b></p><a href="{{ route('store.index') }}">{{ __('شاهد العرض') }}</a></div>
+<script nonce="{{ $cspNonce }}">(function(){var c=document.querySelector('[data-sale-ends]'),end=Date.parse(c.dataset.saleEnds),two=function(n){return String(n).padStart(2,'0')};function tick(){var s=Math.floor((end-Date.now())/1000);if(s<=0){clearInterval(timer);c.closest('.sale-banner').remove();return}c.hidden=false;c.textContent=two(Math.floor(s/3600))+':'+two(Math.floor(s%3600/60))+':'+two(s%60)}var timer=setInterval(tick,1000);tick()})();</script>
+@endif

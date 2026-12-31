@@ -12,8 +12,8 @@
             @else<li><span>{{ __('عدد الملفات') }}</span><strong>{{ $product->files->count() }}</strong></li>
             <li><span>{{ __('التسليم') }}</span><strong>{{ __('تنزيل فوري من صفحة مشترياتك') }}</strong></li>@endif
             <li><span>{{ __('الحساب') }}</span><strong dir="ltr">{{ $viewer->user()->email }}</strong></li>
-            <li><span>{{ __('المبلغ') }}</span><strong>{{ $product->priceLabel() }}</strong></li>
-            @if($product->currency === 'USD' && $local = \App\Support\LocalPrice::label($product->price, \App\Support\LocalPrice::currency(request())))<li><span>{{ __('المبلغ التقريبي بعملتك') }}</span><strong>{{ $local }}</strong></li>@endif
+            <li><span>{{ __('المبلغ') }}</span><strong>{{ $product->dueLabel() }} @if($product->onSale())<s class="price-before"><span class="sr-only">{{ __('بدلاً من') }}</span> {{ $product->priceLabel() }}</s>@endif</strong></li>
+            @if($product->currency === 'USD' && $local = \App\Support\LocalPrice::label($product->amountDue(), \App\Support\LocalPrice::currency(request())))<li><span>{{ __('المبلغ التقريبي بعملتك') }}</span><strong>{{ $local }}</strong></li>@endif
         </ul>
         @if($paymentsEnabled)
             <form method="post" action="{{ route('app.store.checkout.store', $product) }}">@csrf<button class="btn btn-primary" type="submit">{{ __('ادفع عبر PayPal') }}</button></form>

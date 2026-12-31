@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
         DB::table('plans')->insertOrIgnore([
             'slug' => 'pro', 'name' => 'الخطة الاحترافية',
             'provider_price_id' => null,
-            'price' => (int) config('services.payments.plans.pro.amount') ?: 1300,
+            'price' => (int) config('services.payments.plans.pro.amount') ?: 300,
             'currency' => config('services.payments.plans.pro.currency') ?: 'USD',
             'credits' => (int) config('services.payments.plans.pro.credits') ?: 100,
             'entitlements' => json_encode(['ai_tools' => true, 'projects' => 'unlimited']),

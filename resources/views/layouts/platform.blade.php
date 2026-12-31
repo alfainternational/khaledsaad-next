@@ -5,9 +5,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#FFFDF8" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#0B1623" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFDF8" data-theme-color>
+    <meta name="theme-color" content="#F7F5EF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#172022" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#F7F5EF" data-theme-color>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', __(config('platform.name')).' — '.__(config('platform.tagline')))</title>
     <meta name="description" content="@yield('description', __('أثر: تعلّم التسويق والذكاء الاصطناعي بالممارسة. كل درس ينتهي بأصل لمشروعك أنت، وكل أصل يُقاس في الواقع.'))">
@@ -34,8 +34,7 @@
     <link rel="alternate" type="application/rss+xml" title="أحدث محتوى أثر" href="{{ route('feed') }}">
     @stack('before-styles')
     <script nonce="{{ $cspNonce }}">(function(){var t;try{t=localStorage.getItem('athar-theme');if(localStorage.getItem('athar-depth')==='fast'){document.documentElement.classList.add('fast')}}catch(e){}if(t!=='dark'&&t!=='light'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('js');if(window.self!==window.top){document.documentElement.classList.add('embedded')}try{var z=Intl.DateTimeFormat().resolvedOptions().timeZone,m='athar-tz='+encodeURIComponent(z||'');if(z&&document.cookie.split('; ').indexOf(m)<0){document.cookie=m+';path=/;max-age=31536000;samesite=lax';window.atharZoneChanged=document.cookie.split('; ').indexOf(m)>=0}}catch(e){}})();</script>
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ asset('fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2') }}">
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ asset('fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2') }}">
+    @if($en)<link rel="preload" as="font" type="font/woff2" crossorigin href="{{ asset('fonts/ibm-plex-sans-arabic-latin-400-normal.woff2') }}">@endif
     <link rel="stylesheet" href="{{ asset('css/platform.css') }}?v={{ filemtime(public_path('css/platform.css')) }}">
     @stack('structured-data')
     @stack('head')
@@ -49,20 +48,23 @@
 <div class="preview-banner" data-impersonation>تعرض المنصة الآن كالمستخدم «{{ $viewer->user()->name }}» — <form method="post" action="{{ route('admin.impersonation.stop') }}">@csrf<button type="submit">إنهاء</button></form></div>
 @endif
 @php($storeOpen = \App\Domain\Store\Models\StoreProduct::anyPublished())
+@if(empty($compactLayout))@include('partials.sale-banner')@endif
 <header class="site-header"><div class="shell nav-wrap">
     <a class="brand" href="{{ route('home') }}" aria-label="{{ __('أثر — الرئيسية') }}"><span class="brand-mark">أ</span><span>{{ __('أثر') }}</span></a>
     <nav id="main-nav" class="main-nav" aria-label="{{ __('التنقل الرئيسي') }}" @if(!empty($compactLayout)) hidden @endif>
         @if($en)
         <a href="{{ route('contact') }}" @if(request()->routeIs('contact')) aria-current="page" @endif>Contact</a>
         @else
-        <a href="{{ route('academy.index') }}" @if(request()->routeIs('academy.*')) aria-current="page" @endif>تعلّم</a>
-        <a href="{{ route('tools.index') }}" @if(request()->routeIs('tools.*')) aria-current="page" @endif>المختبر</a>
+        <a href="{{ route('home') }}#map" @if(request()->routeIs('home')) aria-current="page" @endif>خريطة النمو</a>
+        <a href="{{ route('tools.index') }}" @if(request()->routeIs('tools.*')) aria-current="page" @endif>الأدوات</a>
+        @if($storeOpen)<a href="{{ route('store.index') }}" @if(request()->routeIs('store.*', 'app.store.*')) aria-current="page" @endif>الخدمات والمتجر</a>@endif
+        <a href="{{ route('academy.index') }}" @if(request()->routeIs('academy.*')) aria-current="page" @endif>الأكاديمية</a>
         <a href="{{ route('articles.index') }}" @if(request()->routeIs('articles.*')) aria-current="page" @endif>المجلة</a>
         <a href="{{ route('resources') }}" @if(request()->routeIs('resources*')) aria-current="page" @endif>الموارد</a>
         @endif
-        @if($storeOpen)<a href="{{ route('store.index') }}" @if(request()->routeIs('store.*', 'app.store.*')) aria-current="page" @endif>{{ __('المتجر') }}</a>@endif
-        <a href="{{ route('about') }}" @if(request()->routeIs('about')) aria-current="page" @endif>{{ __('عن أثر') }}</a>
-        @if($viewer->isMember())<a class="btn btn-primary mobile-only" href="{{ route($en ? 'app.purchases.index' : 'dashboard') }}">{{ $en ? 'My purchases' : 'لوحتي' }}</a>@else<a class="btn btn-primary mobile-only" href="{{ $en ? route('store.index') : route('register') }}">{{ $en ? 'See services' : 'ابدأ مجاناً' }}</a>@endif
+        @if($en)@if($storeOpen)<a href="{{ route('store.index') }}" @if(request()->routeIs('store.*', 'app.store.*')) aria-current="page" @endif>Store</a>@endif
+        <a href="{{ route('about') }}" @if(request()->routeIs('about')) aria-current="page" @endif>About</a>@endif
+        @if($viewer->isMember())<a class="btn btn-primary mobile-only" href="{{ route($en ? 'app.purchases.index' : 'dashboard') }}">{{ $en ? 'My purchases' : 'لوحتي' }}</a>@else<a class="btn btn-primary mobile-only" href="{{ $en ? route('store.index') : route('login') }}">{{ $en ? 'See services' : 'حسابي' }}</a>@endif
     </nav>
     <div class="nav-actions">
         <a class="lang-switch" href="{{ \App\Support\SiteLocale::switchUrl(request()) }}" lang="{{ $en ? 'ar' : 'en' }}" hreflang="{{ $en ? 'ar' : 'en' }}">{{ $en ? 'العربية' : 'English' }}</a>
@@ -81,7 +83,8 @@
                 <form method="post" action="{{ route('logout') }}">@csrf<button type="submit">{{ __('تسجيل الخروج') }}</button></form>
             </div></details>
         @else
-            <a class="btn btn-primary nav-cta" href="{{ $en ? route('store.index') : route('register') }}">{{ $en ? 'See services' : 'ابدأ مجاناً' }}</a>
+            <a class="btn btn-primary nav-cta" href="{{ $en ? route('store.index') : route('assess.start') }}">{{ $en ? 'See services' : 'شخّص مشروعك' }}</a>
+            @if(! $en)<a class="nav-account" href="{{ route('login') }}">حسابي</a>@endif
         @endif
         <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="{{ __('القائمة') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
@@ -93,16 +96,17 @@
 <footer class="auth-footer"><a href="{{ route('home') }}">{{ __('أثر · خالد سعد') }}</a><a href="{{ route('contact') }}">{{ __('تواصل معنا') }}</a><span>© {{ date('Y') }} {{ __('أثر') }}</span></footer>
 @else
 <footer class="site-footer"><div class="shell"><div class="footer-grid">
-    <div><a class="brand brand-light" href="{{ route('home') }}"><span class="brand-mark">أ</span><span>{{ __('أثر') }}</span></a><p>{{ $en ? 'Written marketing and pricing work for small businesses and freelancers, with the price and delivery time stated up front.' : 'منصة تعلّم بالممارسة للتسويق والذكاء الاصطناعي: كل درس ينتهي بأصل لمشروعك، وكل أصل يُقاس في الواقع.' }}</p><p><strong>{{ __('تعلّم. طبّق. قِس الأثر.') }}</strong></p></div>
+    <div><a class="brand brand-light" href="{{ route('home') }}"><span class="brand-mark">أ</span><span>{{ __('أثر') }}</span></a><p>{{ $en ? 'Written marketing and pricing work for small businesses and freelancers, with the price and delivery time stated up front.' : 'منصة عملية لبناء المشاريع والتسويق والذكاء الاصطناعي.' }}</p><p><strong>{{ __('تعلّم. طبّق. قِس الأثر.') }}</strong></p></div>
     @if($en)
     <div><h2>Services</h2>@if($storeOpen)<a href="{{ route('store.index') }}">Store</a>@endif<a href="{{ route('contact') }}">Contact</a><a href="{{ route('about') }}">About</a></div>
     <div><h2>In Arabic</h2><a href="{{ route('academy.index') }}">Academy</a><a href="{{ route('tools.index') }}">Tools</a><a href="{{ route('resources') }}">Free templates</a><a href="{{ route('articles.index') }}">Magazine</a></div>
     <div><h2>Policies</h2><a href="{{ route('terms') }}">Terms</a><a href="{{ route('terms') }}#store-refunds">Refunds</a><a href="{{ route('privacy') }}">Privacy</a></div>
     @else
-    <div><h2>تعلّم</h2><a href="{{ route('academy.index') }}#program-owner">برنامج أصحاب المشاريع</a><a href="{{ route('academy.index') }}#program-marketer">برنامج المسوّقين</a><a href="{{ route('academy.index') }}">الأكاديمية</a><a href="{{ route('assess.start') }}">شخّص مشروعك</a></div>
-    <div><h2>طبّق</h2><a href="{{ route('tools.index') }}">المختبر</a><a href="{{ route('resources') }}">الموارد والقوالب</a>@if($storeOpen)<a href="{{ route('store.index') }}">المتجر</a>@endif<a href="{{ route('glossary.index') }}">القاموس</a><a href="{{ route('articles.index') }}">المجلة</a><a href="{{ route('insights.index') }}">الرؤى العالمية</a><a href="{{ route('news.index') }}">الأخبار</a><a href="{{ route('case-studies.index') }}">دراسات الحالة</a><a href="{{ route('research.index') }}">الأبحاث</a></div>
-    <div><h2>المنصة</h2><a href="{{ route('about') }}">عن أثر</a><a href="{{ route('pricing') }}">التسعير</a><a href="{{ route('contact') }}">الاتصال</a><a href="{{ route('privacy') }}">الخصوصية</a><a href="{{ route('terms') }}">الشروط</a><a href="{{ route('feed') }}">RSS</a><a href="{{ route('llms') }}">llms.txt</a></div>
+    <div><h2>طوّر مشروعك</h2><a href="{{ route('tools.index') }}">الأدوات</a>@if($storeOpen)<a href="{{ route('store.index') }}">الخدمات والحزم</a>@endif<a href="{{ route('assess.start') }}">التشخيص</a><a href="{{ route('dashboard') }}">لوحة مشروعي</a><a href="{{ route('weekly.show') }}">أثر الأسبوعي</a></div>
+    <div><h2>المعرفة</h2><a href="{{ route('academy.index') }}">الأكاديمية</a><a href="{{ route('resources') }}">الموارد والقوالب</a><a href="{{ route('articles.index') }}">المجلة</a><a href="{{ route('insights.index') }}">الرؤى العالمية</a><a href="{{ route('news.index') }}">الأخبار</a><a href="{{ route('case-studies.index') }}">دراسات الحالة</a><a href="{{ route('research.index') }}">الأبحاث</a><a href="{{ route('glossary.index') }}">القاموس</a></div>
+    <div><h2>المنصة</h2><a href="{{ route('about') }}">عن أثر</a><a href="{{ route('pricing') }}">الخطط والأسعار</a><a href="{{ route('contact') }}">تواصل معنا</a><a href="{{ route('privacy') }}">الخصوصية</a><a href="{{ route('terms') }}">الشروط</a><a href="{{ route('feed') }}">RSS</a><a href="{{ route('llms') }}">llms.txt</a></div>
     @endif
+    <nav aria-label="{{ __('تابع أثر') }}"><h2>{{ __('تابع أثر') }}</h2>@foreach(config('platform.social') as $socialName => $socialUrl)<a href="{{ $socialUrl }}" rel="me noopener" target="_blank">{{ __($socialName) }}</a>@endforeach</nav>
 </div>
 @if(! $en)<div class="newsletter-wrap" id="newsletter">
 <form class="newsletter" action="{{ route('newsletter.store') }}" method="post" data-newsletter>@csrf<label class="sr-only" for="footer-email">البريد الإلكتروني للنشرة</label><input id="footer-email" name="email" type="email" placeholder="بريدك لنشرة أسبوعية: فكرة، تطبيق، أداة" autocomplete="email" required><input class="sr-only" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn btn-primary" type="submit">انضم</button></form>
@@ -110,7 +114,6 @@
 <p class="small" style="margin:6px 0 0"><a href="{{ route('weekly.show') }}">اختر مواضيعك وشاهد الرسائل قبل الاشتراك</a></p>
 </div>@endif
 <x-athar.currency-picker />
-<nav class="footer-social" aria-label="{{ __('تابع أثر') }}"><span>{{ __('تابع أثر') }}</span>@foreach(config('platform.social') as $socialName => $socialUrl)<a href="{{ $socialUrl }}" rel="me noopener" target="_blank">{{ __($socialName) }}</a>@endforeach</nav>
 <div class="footer-bottom"><span>© {{ date('Y') }} {{ __('أثر — خالد سعد') }}</span><span>{{ $en ? 'Prices are set in US dollars.' : 'محتوى عربي أصيل ومصادر عالمية مُراجعة.' }}</span></div></div></footer>
 @endif
 <script nonce="{{ $cspNonce }}">
@@ -124,7 +127,7 @@
   function cur(){var a=root.getAttribute('data-theme');if(a)return a;return window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
   var systemTheme=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');
   var tc=d.querySelector('meta[data-theme-color]');
-  function applyTheme(value){root.setAttribute('data-theme',value);if(th)th.setAttribute('aria-pressed',String(value==='dark'));if(tc)tc.setAttribute('content',value==='dark'?'#0B1623':'#FFFDF8')}
+  function applyTheme(value){root.setAttribute('data-theme',value);if(th)th.setAttribute('aria-pressed',String(value==='dark'));if(tc)tc.setAttribute('content',value==='dark'?'#172022':'#F7F5EF')}
   function savedTheme(){try{return localStorage.getItem('athar-theme')}catch(e){return null}}
   if(th){applyTheme(cur());th.addEventListener('click',function(){var nx=cur()==='dark'?'light':'dark';applyTheme(nx);try{localStorage.setItem('athar-theme',nx)}catch(e){}})}
   if(systemTheme&&systemTheme.addEventListener)systemTheme.addEventListener('change',function(e){var saved=savedTheme();if(saved!=='dark'&&saved!=='light')applyTheme(e.matches?'dark':'light')});

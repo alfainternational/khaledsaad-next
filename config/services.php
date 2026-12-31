@@ -20,7 +20,7 @@ return [
     'payments' => [
         'plans' => [
             'pro' => [
-                'amount' => (int) env('PAYMENT_PRO_AMOUNT', 1300), // minor units: 1300 = 13.00
+                'amount' => (int) env('PAYMENT_PRO_AMOUNT', 300), // minor units: 300 = 3.00
                 'currency' => env('PAYMENT_PRO_CURRENCY', 'USD'),
                 'credits' => (int) env('PAYMENT_PRO_CREDITS', 100),
             ],

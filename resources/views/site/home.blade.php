@@ -7,14 +7,18 @@
 @section('content')
 @php($problems = \App\Domain\Assessment\Services\Catalog::PROBLEMS)
 @php($budgets = \App\Domain\Assessment\Services\Catalog::BUDGETS)
+<nav class="home-quick" aria-label="أقسام الصفحة"><a href="#map">الخريطة</a><a href="#toolbox">الأدوات</a>@if($products->isNotEmpty())<a href="#offers">الخدمات</a>@endif<a href="#learning">الأكاديمية</a><a href="#templates">القوالب</a><a href="#journal">المجلة</a><a href="#weekly-home">الأسبوعي</a></nav>
 @include('partials.growth-map')
-<section class="section section-soft" id="first-step-section"><div class="shell hero-grid">
-    <div>
-        <x-athar.kicker>لا تعرف من أين تبدأ؟</x-athar.kicker>
-        <h2>قل لنا مشكلتك، ونقترح عليك <em>أول خطوة</em></h2>
-        <p class="lead">أو أجب عن أسئلة التشخيص، واخرج بخريطة أولويات لمشروعك.</p>
-        <div class="btn-row"><x-athar.button variant="secondary" href="{{ route('assess.start') }}">شخّص مشروعك مجاناً</x-athar.button></div>
+<div class="home-body">
+<section class="home-section" aria-labelledby="entry-title">
+    <div class="home-heading"><div><span class="home-kicker">من أين تبدأ؟</span><h2 id="entry-title">لكل مرحلة، خطوة واضحة.</h2></div><p>ابدأ من الخريطة أو اختصر الطريق إلى ما تحتاجه اليوم.</p></div>
+    <div class="entry-grid">
+        <a class="entry" data-tone="pricing" href="#toolbox"><span class="art"><x-athar.art kind="tools" /></span><b>أريد أن أنجزها بنفسي</b><small>{{ $tools->count() }} أداة عملية</small></a>
+        @if($products->isNotEmpty())<a class="entry" data-tone="operations" href="#offers"><span class="art"><x-athar.art kind="service" /></span><b>أحتاج مساعدة جاهزة</b><small>{{ $products->where('type', 'service')->count() }} خدمات و{{ $products->where('type', 'pack')->count() }} حزم رقمية</small></a>@endif
+        <a class="entry" data-tone="marketing" href="#learning"><span class="art"><x-athar.art kind="learn" /></span><b>أريد تطوير مهاراتي</b><small>{{ $courses->count() }} مساراً للتعلّم</small></a>
+        <a class="entry" data-tone="customer" href="#templates"><span class="art"><x-athar.art kind="resources" /></span><b>أريد قالباً أبدأ به</b><small>{{ $counts['templates'] }} قالباً قابلاً للتنزيل</small></a>
     </div>
+    <div class="home-try" id="first-step-section">
     @if($continue)
     <div class="try-box" id="continue-box">
         <x-athar.kicker>أكمل من حيث توقفت</x-athar.kicker>
@@ -45,15 +49,68 @@
         </div>
     </div>
     @endif
-</div></section>
+    </div>
+</section>
+
+<section class="home-section" id="toolbox" data-catalog data-limit="8" aria-labelledby="tools-title">
+    <div class="home-heading"><div><span class="home-kicker">مختبر أثر · {{ $tools->count() }} أداة</span><h2 id="tools-title">أدوات تُنهي عملاً، لا تزيده.</h2><p>احسب، خطّط، اكتب، اختبر. اختر من الأدوات حسب حاجتك.</p></div><a class="home-link" href="{{ route('tools.index') }}">دليل الأدوات الكامل</a></div>
+    <div class="home-controls"><div class="chips" data-filters="{{ json_encode($tools->pluck('category')->unique()->values(), JSON_UNESCAPED_UNICODE) }}" role="group" aria-label="تصفية الأدوات"></div><input class="home-search" type="search" data-search hidden placeholder="ابحث عن أداة…" aria-label="ابحث عن أداة"></div>
+    <div class="home-grid is-4">
+        @foreach($tools as $tool)
+        <a class="tool-tile" data-cat="{{ $tool['category'] }}" data-tone="{{ $tool['tone'] }}" href="{{ $tool['url'] }}" @if($loop->index >= 8) data-extra @endif><span class="tile-top"><span class="tile-icon"><x-athar.path-icon :path="$tool['tone']" /></span><em>{{ $tool['category'] }}</em></span><h3>{{ $tool['name'] }}</h3><p>{{ $tool['description'] }}</p><small class="feeds"><b>يغذّي:</b> {{ $tool['feeds'] }}</small><small>{{ $tool['cost'] }}</small><strong>افتح الأداة</strong></a>
+        @endforeach
+    </div>
+    <p class="home-empty" data-empty hidden>لا نتائج بهذا الاسم.</p>
+    <button class="home-more" type="button" data-more hidden data-less="عرض أقل">عرض الأدوات الـ{{ $tools->count() }}</button>
+</section>
 
 @if($products->isNotEmpty())
-<section class="section"><div class="shell">
-    <div class="section-heading split"><div><x-athar.kicker>المتجر</x-athar.kicker><h2>تريد أن ننجزها لك؟</h2><p>خدمات مكتوبة وحزم جاهزة، بسعر وموعد معلنين قبل الدفع.</p></div><x-athar.button variant="text" href="{{ route('store.index') }}">كل الخدمات والحزم ←</x-athar.button></div>
-    <div class="grid grid-3">@foreach($products->take(3) as $product)<x-athar.product-card :product="$product" />@endforeach</div>
-</div></section>
+<section class="home-section is-panel" id="offers" data-catalog aria-labelledby="offers-title">
+    <div class="home-heading"><div><span class="home-kicker">متجر أثر</span><h2 id="offers-title">أنجز الجزء الذي يستهلك وقتك.</h2><p>خدمات مخصصة لمشروعك، أو ملفات جاهزة تستخدمها بنفسك.</p></div><a class="home-link" href="{{ route('store.index') }}">زيارة المتجر</a></div>
+    <div class="home-controls"><div class="chips" data-filters="{{ json_encode(['خدمة مخصصة', 'ملفات رقمية'], JSON_UNESCAPED_UNICODE) }}" role="group" aria-label="تصفية المتجر"></div></div>
+    <div class="home-grid is-3">
+        @foreach($products as $product)<x-athar.offer-tile :product="$product" />@endforeach
+    </div>
+</section>
 @endif
 
+<section class="home-section" id="learning" data-catalog data-limit="6" aria-labelledby="learning-title">
+    <div class="home-heading"><div><span class="home-kicker">أكاديمية أثر</span><h2 id="learning-title">تعلّم ثم طبّق على مشروعك.</h2><p>{{ $courses->count() }} مساراً · {{ $counts['lessons'] }} درساً · برنامجان لأصحاب المشاريع والمسوّقين.</p></div><a class="home-link" href="{{ route('academy.index') }}">دخول الأكاديمية</a></div>
+    <div class="program-grid">
+        <a class="program" data-tone="customer" href="{{ route('academy.index') }}#program-owner"><span class="art"><x-athar.art kind="service" /></span><div><small>أصحاب المشاريع</small><h3>طوّر مشروعك خطوة بخطوة</h3><p>من تحديد الأولويات إلى خطة تسويق قابلة للتنفيذ.</p></div></a>
+        <a class="program" data-tone="operations" href="{{ route('academy.index') }}#program-marketer"><span class="art"><x-athar.art kind="learn" /></span><div><small>المسوّقون والوكالات</small><h3>ارتقِ بعملك التسويقي</h3><p>أدوات قابلة للتطبيق وقياس الأثر لكل عميل.</p></div></a>
+    </div>
+    <div class="home-controls"><div class="chips" data-filters="{{ json_encode($courses->pluck('level')->unique()->values(), JSON_UNESCAPED_UNICODE) }}" role="group" aria-label="تصفية المسارات"></div></div>
+    <div class="home-grid is-3">
+        @foreach($courses as $course)
+        <a class="tool-tile" data-cat="{{ $course->level }}" data-tone="{{ ['متقدم' => 'operations', 'متوسط' => 'customer'][$course->level] ?? 'marketing' }}" href="{{ route('academy.show', $course) }}" @if($loop->index >= 6) data-extra @endif><span class="course-step" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><em>{{ $course->level }}</em><h3>{{ $course->title }}</h3><p>{{ $course->summary }}</p><small>{{ $course->lessons_count }} دروس · {{ $course->duration_minutes }} دقيقة</small></a>
+        @endforeach
+    </div>
+    <button class="home-more" type="button" data-more hidden data-less="عرض أقل">عرض جميع المسارات الـ{{ $courses->count() }}</button>
+</section>
+
+<section class="home-section" id="templates" data-catalog data-limit="6" aria-labelledby="templates-title">
+    <div class="home-heading"><div><span class="home-kicker">مكتبة أثر · {{ $counts['templates'] }} قالباً</span><h2 id="templates-title">ابدأ من قالب، لا من صفحة فارغة.</h2><p>موارد عربية عملية تعاينها وتنزّلها بلا حساب.</p></div><a class="home-link" href="{{ route('resources') }}">كل القوالب الـ{{ $counts['templates'] }}</a></div>
+    <div class="home-grid is-3">
+        @foreach($templates as $template)
+        <a class="template-tile" href="{{ route('resources.show', $template) }}" @if($loop->index >= 6) data-extra @endif><span class="paper"><svg viewBox="0 0 34 42" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M6 2h15l7 7v30H6Zm15 0v8h7M11 16h12M11 23h12M11 30h8"/></svg></span><div><small>{{ $template->lesson?->course?->title ?? 'مكتبة أثر' }} · قالب</small><h3>{{ $template->name }}</h3><p>{{ $template->description }}</p></div></a>
+        @endforeach
+    </div>
+    <button class="home-more" type="button" data-more hidden data-less="عرض أقل">عرض نماذج إضافية من المكتبة</button>
+</section>
+
+@if($articles->isNotEmpty())
+<section class="home-section" id="journal" aria-labelledby="journal-title">
+    <div class="home-heading"><div><span class="home-kicker">مجلة أثر · {{ $counts['articles'] }} مادة</span><h2 id="journal-title">معرفة تقود إلى قرار.</h2><p>أدلة، أخبار، رؤى، دراسات حالة وأبحاث في التسويق والذكاء الاصطناعي.</p></div><a class="home-link" href="{{ route('articles.index') }}">قراءة المجلة</a></div>
+    <nav class="mag-nav" aria-label="أقسام المجلة"><a href="{{ route('articles.index') }}">مقالات وأدلة</a><a href="{{ route('news.index') }}">الأخبار</a><a href="{{ route('insights.index') }}">رؤى عالمية</a><a href="{{ route('case-studies.index') }}">دراسات حالة</a><a href="{{ route('research.index') }}">الأبحاث</a><a href="{{ route('glossary.index') }}">القاموس</a></nav>
+    <div class="home-grid is-3 article-tiles">
+        @foreach($articles as $article)
+        @php([$tone, $kind] = [['pricing', 'chart'], ['marketing', 'content'], ['operations', 'tools'], ['customer', 'service'], ['learning', 'learn']][$loop->index % 5])
+        <a class="tool-tile" data-tone="{{ $tone }}" href="{{ route('articles.show', $article) }}"><span class="art"><x-athar.art :kind="$kind" /></span><small>{{ $article->typeLabel() }} · {{ $article->reading_minutes }} دقائق</small><h3>{{ $article->title }}</h3><p>{{ $article->excerpt }}</p>@if($article->relatedTool)<small><b>طبّق بـ:</b> {{ $article->relatedTool->name }}</small>@endif<span class="home-link">اقرأ المزيد</span></a>
+        @endforeach
+    </div>
+</section>
+@endif
 @if(array_filter($numbers))
 <section class="section section-tight" aria-label="أرقام حيّة"><div class="shell">
     <div class="numbers">
@@ -65,31 +122,14 @@
 </div></section>
 @endif
 
-<section class="section"><div class="shell">
-    <div class="section-heading"><x-athar.kicker>المساران</x-athar.kicker><h2>اختر مسارك</h2></div>
-    <div class="audience-grid">
-        <a class="audience-card owner" href="{{ route('academy.index') }}#program-owner"><div><h3>أصحاب المشاريع</h3><ol><li>تشخيص مشروعك</li><li>خريطة أولويات</li><li>دروس عن مشروعك</li><li>أثر يُقاس</li></ol></div><span class="arrow">برنامج أصحاب المشاريع ←</span></a>
-        <a class="audience-card marketer" href="{{ route('academy.index') }}#program-marketer"><div><h3>المسوّقون والوكالات</h3><ol><li>سلاسل أصول لكل عميل</li><li>مشاركة بروابط للعملاء</li><li>مسارات متقدمة في القياس والأتمتة</li></ol></div><span class="arrow">برنامج المسوّقين ←</span></a>
-    </div>
-</div></section>
-
-<section class="section"><div class="shell">
-    <div class="section-heading split"><div><x-athar.kicker>المسارات المميزة</x-athar.kicker><h2>تخرج من كل مسار بأصل محدد</h2></div><x-athar.button variant="text" href="{{ route('academy.index') }}">كل المسارات ←</x-athar.button></div>
-    <div class="grid grid-3">@foreach($courses as $course)<x-athar.card :title="$course->title" :desc="$course->summary" :tag="$course->level" :href="$course->is_published ? route('academy.show', $course) : null" :soon="! $course->is_published" :number="str_pad($course->position, 2, '0', STR_PAD_LEFT)"><p class="outcome"><b>تخرج بـ:</b> {{ $course->outcome }}</p><x-slot:meta><span>{{ $course->duration_minutes }} دقيقة</span><span>{{ $course->is_published ? 'متاح الآن' : 'قريباً' }}</span></x-slot:meta></x-athar.card>@endforeach</div>
-</div></section>
-
-<section class="section section-soft"><div class="shell">
-    <div class="section-heading split"><div><x-athar.kicker>المختبر</x-athar.kicker><h2>أدوات تغذّي سلسلة أصولك</h2></div><x-athar.button variant="text" href="{{ route('tools.index') }}">افتح المختبر ←</x-athar.button></div>
-    <div class="grid grid-3">@foreach($tools as $tool)<x-athar.card :title="$tool->name" :desc="$tool->description" :tag="$tool->category" :href="route('tools.show', $tool)"><p class="outcome"><b>يغذّي:</b> {{ collect($tool->feeds_into ?? [])->map(fn ($type) => \App\Domain\Lab\Services\LabCatalog::label($type))->implode('، ') ?: 'خطة مشروعك المجمّعة' }}</p><x-slot:meta><span>{{ $tool->credit_cost ? $tool->credit_cost.' رصيد' : 'مجاني بلا AI' }}</span></x-slot:meta></x-athar.card>@endforeach</div>
-</div></section>
-
-<section class="section"><div class="shell">
-    <div class="section-heading split"><div><x-athar.kicker>من المجلة</x-athar.kicker><h2>اقرأ ثم طبّق بأداة</h2></div><x-athar.button variant="text" href="{{ route('articles.index') }}">كل المواد ←</x-athar.button></div>
-    <div class="grid grid-3">@foreach($articles as $article)<x-athar.card heading="h3" :title="$article->title" :desc="$article->excerpt" :tag="$article->eyebrow" :href="route('articles.show', $article)"><p class="outcome"><b>طبّق بـ:</b> {{ $article->relatedTool?->name ?? 'المختبر' }}</p><x-slot:meta><span>{{ $article->reading_minutes }} دقائق</span><span>{{ $article->published_at?->format('Y/m/d') }}</span></x-slot:meta></x-athar.card>@endforeach</div>
-</div></section>
-
-<section class="section section-tight"><div class="shell"><div class="cta-band"><div><x-athar.kicker>دعوة أخيرة</x-athar.kicker><h2>شخّص مشروعك مجاناً</h2><p class="muted" style="margin:0">ثلاث مراحل، عشر دقائق، وتخرج بخريطة أولويات قابلة للتنزيل بلا تسجيل.</p></div><x-athar.button href="{{ route('assess.start') }}">ابدأ التشخيص</x-athar.button></div></div></section>
+<section class="weekly-band" id="weekly-home" aria-labelledby="weekly-title">
+    <span class="art"><x-athar.art kind="weekly" /></span>
+    <div><span class="home-kicker">أثر الأسبوعي</span><h2 id="weekly-title">خطوة واحدة. كل أسبوع.</h2><p>اختر ما يهم مشروعك: التسعير، التسويق، تجربة العميل أو الأتمتة. مهمة وأداة وقراءة مفيدة في كل رسالة.</p><a class="btn" href="{{ route('weekly.show') }}">اختر اهتماماتك وشاهد الرسائل</a></div>
+    <aside><small>مثال من النشرة</small><b>كم طلباً تحتاج لتغطية مصاريف متجرك؟</b><p>مهمة: قارن عدد طلبات الشهر الماضي بنقطة التعادل.</p><a href="{{ route('tools.pricing') }}">افتح قائمة التسعير</a></aside>
+</section>
+</div>
 @endsection
+@push('scripts')<script nonce="{{ $cspNonce }}" src="{{ asset('js/home.js') }}?v={{ filemtime(public_path('js/home.js')) }}" defer></script>@endpush
 @push('scripts')
 <script nonce="{{ $cspNonce }}">
 (function(){

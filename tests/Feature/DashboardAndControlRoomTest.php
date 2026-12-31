@@ -138,7 +138,7 @@ class DashboardAndControlRoomTest extends TestCase
     {
         $admin = User::factory()->create(['platform_role' => 'admin']);
         $this->actingAs($admin)->post('/admin/preview/visitor')->assertRedirect('/');
-        $this->actingAs($admin)->get('/')->assertOk()->assertSee('معاينة إدارية')->assertSee('ابدأ مجاناً')->assertDontSee('لوحتي');
+        $this->actingAs($admin)->get('/')->assertOk()->assertSee('معاينة إدارية')->assertSee('حسابي')->assertDontSee('لوحتي');
         $this->actingAs($admin)->post('/admin/preview/off')->assertRedirect();
         $this->actingAs($admin)->get('/')->assertOk()->assertSee('لوحتي');
     }

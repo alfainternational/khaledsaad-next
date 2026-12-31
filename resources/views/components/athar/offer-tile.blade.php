@@ -1,0 +1,5 @@
+{{-- بطاقة منتج برسم وسعر، كما في التصميم المعتمد --}}
+@props(['product'])
+@php([$tone, $kind] = ['sales-page-review' => ['customer', 'service'], 'pricing-review' => ['pricing', 'chart'], 'marketing-plan-30-days' => ['marketing', 'content'], 'automate-one-task' => ['operations', 'service'], 'freelancer-client-kit' => ['learning', 'resources']][$product->slug] ?? ['pricing', $product->isService() ? 'service' : 'resources'])
+@php($type = $product->isService() ? __('خدمة مخصصة') : __('ملفات رقمية'))
+<a class="offer-tile" data-cat="{{ $type }}" data-tone="{{ $tone }}" href="{{ route('store.show', $product) }}"><span class="art"><x-athar.art :kind="$kind" /></span><small>{{ $type }}</small><h3>{{ $product->text('title') }}</h3><p>{{ $product->text('summary') }}</p><span class="offer-price"><x-athar.price :product="$product" compact /><span>{{ $product->isService() ? __('خلال :days أيام عمل', ['days' => $product->delivery_days]) : __('عدد الملفات: :count', ['count' => $product->files_count]) }}</span></span><span class="home-link">{{ __('التفاصيل والطلب') }}</span></a>

@@ -3,6 +3,7 @@
 namespace App\Domain\Store\Models;
 
 use App\Models\User;
+use App\Support\Sale;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -82,6 +83,22 @@ class StoreProduct extends Model
     public function text(string $field, ?string $locale = null): mixed
     {
         return ($this->translations[$locale ?? app()->getLocale()][$field] ?? null) ?: $this->getAttribute($field);
+    }
+
+    public function onSale(): bool
+    {
+        return Sale::active();
+    }
+
+    /** What the buyer pays now; `price` stays the regular price. */
+    public function amountDue(): int
+    {
+        return Sale::price($this->price);
+    }
+
+    public function dueLabel(): string
+    {
+        return StoreOrder::money($this->amountDue(), $this->currency);
     }
 
     public function priceLabel(): string

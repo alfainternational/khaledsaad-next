@@ -4,7 +4,7 @@
 @section('og_type', 'product')
 @section('canonical', route('store.show', $product))
 @section('content')
-<x-athar.schema :data="['@type' => $product->isService() ? 'Service' : 'Product', 'name' => $product->text('title'), 'description' => $product->text('summary'), 'url' => route('store.show', $product), 'brand' => ['@type' => 'Brand', 'name' => __('أثر')], 'offers' => ['@type' => 'Offer', 'price' => number_format($product->price / 100, 2, '.', ''), 'priceCurrency' => $product->currency, 'availability' => $paymentsEnabled && $hasCapacity ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', 'url' => route('store.show', $product)]]" />
+<x-athar.schema :data="['@type' => $product->isService() ? 'Service' : 'Product', 'name' => $product->text('title'), 'description' => $product->text('summary'), 'url' => route('store.show', $product), 'brand' => ['@type' => 'Brand', 'name' => __('أثر')], 'offers' => ['@type' => 'Offer', 'price' => number_format($product->amountDue() / 100, 2, '.', ''), 'priceCurrency' => $product->currency, ...($product->onSale() ? ['priceValidUntil' => \App\Support\Sale::endsAt()->toDateString()] : []), 'availability' => $paymentsEnabled && $hasCapacity ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', 'url' => route('store.show', $product)]]" />
 <section class="page-hero"><div class="shell"><x-athar.breadcrumbs :items="[[__('المتجر'), route('store.index')], [$product->text('title'), null]]" /><h1>{{ $product->text('title') }}</h1><p>{{ $product->text('summary') }}</p></div></section>
 <section class="section-tight"><div class="shell">
 <x-athar.flash />

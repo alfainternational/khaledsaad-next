@@ -206,5 +206,14 @@
     "أرسل الطلب": "Send request",
     "استلمنا طلبك «:title» وسنرد على بريدك الإلكتروني. لم تدفع شيئًا.": "We received your request for \":title\" and will reply by email. You have not been charged.",
     "ك.ب": "KB",
-    "م.ب": "MB"
+    "م.ب": "MB",
+    "عرض العام الجديد": "New Year offer",
+    "عرض العام الجديد: خصم :percent% على كل الأسعار": "New Year offer: :percent% off every price",
+    "ينتهي :end": "Ends :end",
+    "شاهد العرض": "See the offer",
+    "بدلاً من": "instead of",
+    "خصم :percent% حتى :end": ":percent% off until :end",
+    "خدمة مخصصة": "Done for you",
+    "ملفات رقمية": "Digital files",
+    "التفاصيل والطلب": "Details and order"
 }

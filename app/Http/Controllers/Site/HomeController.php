@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Site;
 
 use App\Domain\Academy\Models\Course;
 use App\Domain\Academy\Models\Lesson;
+use App\Domain\Academy\Models\ResourceTemplate;
 use App\Domain\Academy\Services\ProgressService;
 use App\Domain\Assessment\Services\AssessmentEngine;
 use App\Domain\Assessment\Services\Catalog;
@@ -13,10 +14,13 @@ use App\Domain\Growth\Services\GrowthMap;
 use App\Domain\Insights\Services\EventRecorder;
 use App\Domain\Lab\Models\Tool;
 use App\Domain\Lab\Models\ToolOutput;
+use App\Domain\Lab\Services\LabCatalog;
 use App\Domain\Store\Models\StoreProduct;
 use App\Http\Controllers\Controller;
 use App\Support\Viewer;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class HomeController extends Controller
@@ -48,12 +52,38 @@ class HomeController extends Controller
             'firstStep' => $firstStep,
             'rules' => $advisor->exportForBrowser(),
             'numbers' => $this->liveNumbers($engine),
-            'courses' => Course::query()->where('is_published', true)->orderBy('position')->limit(3)->get()
-                ->concat(Course::query()->where('is_published', false)->orderBy('position')->limit(3)->get())->take(3),
-            'tools' => Tool::query()->where('is_published', true)->where('kind', 'generator')->where('slug', '!=', 'lesson-lab')->orderBy('position')->limit(3)->get(),
-            'articles' => ContentItem::published()->with('relatedTool')->latest('published_at')->limit(3)->get(),
-            'firstLesson' => Lesson::query()->whereNotNull('published_at')->with('course')->orderBy('position')->first(),
+            'courses' => Course::query()->where('is_published', true)->withCount('lessons')->orderBy('position')->get(),
+            'tools' => $this->tools(),
+            'templates' => ResourceTemplate::query()->where('is_published', true)->with('lesson.course')->orderBy('id')->limit(12)->get(),
+            'articles' => $this->articles(),
+            'counts' => [
+                'templates' => ResourceTemplate::query()->where('is_published', true)->count(),
+                'lessons' => Lesson::query()->whereNotNull('published_at')->count(),
+                'articles' => ContentItem::published()->count(),
+            ],
         ]);
+    }
+
+    /** كل أدوات المختبر، والتسعير أولاً لأنه أقرب سؤال للبيع. */
+    private function tools(): Collection
+    {
+        $tones = ['التسعير' => 'pricing', 'الجمهور' => 'customer', 'التخطيط' => 'marketing', 'المحتوى' => 'learning', 'القياس' => 'customer', 'الإعلانات' => 'marketing', 'الذكاء الاصطناعي' => 'operations'];
+        $tile = fn (string $name, string $category, string $description, string $url, string $cost, string $feeds) => ['feeds' => $feeds, 'name' => $name, 'category' => $category, 'description' => $description, 'url' => $url, 'cost' => $cost, 'tone' => $tones[$category] ?? 'pricing'];
+
+        return collect([$tile('قائمة تسعير المنتجات', 'التسعير', 'احفظ منتجاتك وقارن أثر الخصم على جميعها.', route('tools.pricing'), 'مجانية', 'خطة مشروعك المجمّعة')])
+            ->concat(Tool::query()->where('is_published', true)->where('slug', '!=', 'lesson-lab')->orderBy('position')->get()
+                ->map(fn (Tool $tool) => $tile($tool->name, (string) $tool->category, (string) $tool->description, route('tools.show', $tool), $tool->credit_cost ? 'مجانية · تحسين اختياري' : 'مجانية', collect($tool->feeds_into ?? [])->map(fn ($type) => LabCatalog::label($type))->implode('، ') ?: 'خطة مشروعك المجمّعة')))
+            ->sortBy(fn (array $tool) => $tool['category'] === 'التسعير' ? 0 : 1)->values();
+    }
+
+    /** مقال التسعير في الواجهة، ثم أحدث المواد. */
+    private function articles(): Collection
+    {
+        $lead = ContentItem::published()->where('slug', 'how-to-price-your-product')->first();
+
+        $latest = ContentItem::published()->when($lead, fn ($q) => $q->whereKeyNot($lead->id))->latest('published_at')->limit(5)->get();
+
+        return (new EloquentCollection([$lead, ...$latest]))->filter()->take(5)->load('relatedTool');
     }
 
     /** Real numbers from the database; a cell is hidden when its number is below 10 (blueprint §4.1 row 2). */

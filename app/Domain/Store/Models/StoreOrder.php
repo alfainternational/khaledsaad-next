@@ -70,7 +70,11 @@ class StoreOrder extends Model
     {
         $amount = number_format($minor / 100, $minor % 100 ? 2 : 0);
         if ($currency === 'USD') {
-            return SiteLocale::isEnglish() ? '$'.$amount : $amount.' دولار';
+            if ($amount === '2' && ! SiteLocale::isEnglish()) {
+                return 'دولاران';
+            }
+
+            return SiteLocale::isEnglish() ? '$'.$amount : $amount.(in_array($amount, ['3', '4', '5', '6', '7', '8', '9', '10'], true) ? ' دولارات' : ' دولار');
         }
 
         return $amount.' '.$currency;

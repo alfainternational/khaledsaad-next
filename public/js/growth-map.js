@@ -4,9 +4,8 @@
   var root = document.getElementById('map'), data = document.getElementById('gmap-data');
   if (!root || !data) return;
   var paths = JSON.parse(data.textContent), $ = function (s) { return root.querySelector(s); };
-  var stage = $('.gmap-stage'), panel = $('.gmap-panel'), wheel = $('.gmap-wheel'), svg = $('svg'), tabs = $('.gmap-tabs'), goals = $('.gmap-goals'), crumbs = $('.gmap-crumbs'), find = $('.gmap-find');
-  var intro = { title: $('[data-title]').textContent, text: $('[data-description]').textContent };
-  var STORE = 'athar-map', turn = 0, at = { path: null, goal: null, item: null }, opener = null;
+  var stage = $('.gmap-stage'), panel = $('.gmap-panel'), wheel = $('.gmap-wheel'), lines = $('[data-lines]'), find = $('.gmap-find');
+  var STORE = 'athar-map', at = { path: null, goal: null, item: null }, opener = null;
 
   function el(tag, props, children) {
     var n = document.createElement(tag);
@@ -49,59 +48,49 @@
     save(refs, done).catch(function () { marks = before; refresh(); panel.querySelector('[data-note]').textContent = 'لم يُحفظ التغيير. تحقق من الاتصال وحاول مرة أخرى.'; });
   }
 
-  /* العجلة: كل خط في العمود أداة أو مادة، ويمتلئ حين تنهيها. */
-  var CX = 600, CY = 500, STEP = 42, groups = {};
-  function point(r, deg) { var a = (deg - 90) * Math.PI / 180; return [CX + r * Math.cos(a), CY + r * Math.sin(a)]; }
-  function buildWheel() {
-    [150, 232, 408].forEach(function (r) { draw('circle', { cx: CX, cy: CY, r: r, class: 'gmap-ring' }, svg); });
+  /* الخريطة: مشروعي في الوسط، ومسار في كل جهة، وكل هدف زر يفتح أدواته. الإحداثيات على لوحة 1280×600. */
+  var LAYOUT = {
+    pricing: { en: '01 / PROFIT', hub: [803, 178], label: [1085, 18], first: [1085, 73], gap: [0, 49], arc: 'M771 88 Q851 115 894 176' },
+    marketing: { en: '02 / REACH', hub: [475, 178], label: [195, 18], first: [195, 62], gap: [0, 43], arc: 'M509 88 Q429 115 386 176' },
+    customer: { en: '03 / TRUST', hub: [838, 350], label: [1085, 283], first: [1085, 333], gap: [0, 49], arc: 'M921 277 Q940 362 886 406' },
+    operations: { en: '04 / SYSTEMS', hub: [442, 350], label: [195, 283], first: [195, 333], gap: [0, 49], arc: 'M359 277 Q339 362 394 406' },
+    learning: { en: '05 / FOUNDATIONS', hub: [640, 431], label: [640, 491], first: [370, 557], gap: [180, 0], arc: 'M520 444 Q640 498 760 444' }
+  };
+  function place(node, xy) { node.style.left = xy[0] / 12.8 + '%'; node.style.top = xy[1] / 6 + '%'; return node; }
+  function buildMap() {
     paths.forEach(function (p) {
-      var g = draw('g', { class: 'gmap-sector', style: 'color:' + color(p) }, svg), node = point(150, 0), n = p.goals.length;
-      var a = point(408, -STEP / 2 + 1.5), b = point(408, STEP / 2 - 1.5);
-      draw('path', { d: 'M' + point(0, 0) + ' L' + point(445, -STEP / 2) + ' A445 445 0 0 1 ' + point(445, STEP / 2) + ' Z', class: 'gmap-hit' }, g);
-      draw('line', { x1: CX, y1: CY, x2: node[0], y2: node[1], class: 'gmap-link' }, g);
-      draw('path', { d: 'M' + a + ' A408 408 0 0 1 ' + b, class: 'gmap-arc' }, g);
+      var L = LAYOUT[p.key]; if (!L) return;
+      var hx = L.hub[0], hy = L.hub[1], below = p.key === 'learning';
+      var g = draw('g', { 'data-branch': p.key, style: 'color:' + color(p) }, lines);
+      draw('path', { d: 'M640 258 Q' + (hx + 640) / 2 + ' ' + hy + ' ' + hx + ' ' + hy, class: 'gmap-trunk' }, g);
+      draw('circle', { cx: hx, cy: hy, r: 23, class: 'gmap-halo' }, g);
+      draw('circle', { cx: hx, cy: hy, r: 10.5, class: 'gmap-node' }, g);
+      draw('circle', { cx: hx, cy: hy, r: 3, class: 'gmap-dot' }, g);
+      draw('path', { d: L.arc, class: 'gmap-arc' }, g);
+      var icon = draw('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }); draw('path', { d: p.icon }, icon);
+      wheel.appendChild(place(el('button', { type: 'button', class: 'gmap-label', 'data-branch': p.key, style: '--c:' + color(p), onclick: function () { go(p.key); } }, [icon, el('span', {}, [el('b', { text: p.title }), el('small', { text: L.en, lang: 'en', 'aria-hidden': 'true' })])]), L.label));
       p.goals.forEach(function (goal, i) {
-        var deg = (i - (n - 1) / 2) * (n > 4 ? 7.6 : 9), foot = point(232, deg), c1 = point(195, 0), c2 = point(190, deg);
-        var col = draw('g', { class: 'gmap-col', 'data-goal': goal.key }, g);
-        draw('path', { d: 'M' + node + ' C' + c1 + ' ' + c2 + ' ' + foot, class: 'gmap-link' }, col);
-        draw('rect', { x: CX - 16, y: CY - 400, width: 32, height: 165, transform: 'rotate(' + deg + ' ' + CX + ' ' + CY + ')', class: 'gmap-hit' }, col);
-        draw('title', {}, col).textContent = goal.title;
-        goal.items.forEach(function (item, j) {
-          var y = CY - 246 - j * 25;
-          // مربع: أداة تعمل هنا. دائرة: مادة للقراءة.
-          var cell = draw('rect', { x: CX - (item.inside ? 11 : 9), y: y - 18, width: item.inside ? 22 : 18, height: 18, rx: item.inside ? 4 : 9, transform: 'rotate(' + deg + ' ' + CX + ' ' + CY + ')', class: 'gmap-cell', 'data-ref': item.ref }, col);
-          draw('title', {}, cell).textContent = item.type + ': ' + item.title;
-        });
-        col.addEventListener('click', function (e) { if (at.path === p.key || current() === p.key) { e.stopPropagation(); go(p.key, goal.key); } });
+        var x = L.first[0] + L.gap[0] * i, y = L.first[1] + L.gap[1] * i, ex = below ? x : x + (x > 640 ? -84 : 84), ey = below ? y - 21 : y;
+        draw('path', { class: 'gmap-link', d: below ? 'M' + hx + ' ' + hy + ' C' + hx + ' ' + (hy + 50) + ' ' + x + ' ' + (ey - 38) + ' ' + ex + ' ' + ey : 'M' + hx + ' ' + hy + ' C' + (hx + (ex - hx) * .42) + ' ' + hy + ' ' + (ex - (ex - hx) * .27) + ' ' + ey + ' ' + ex + ' ' + ey }, g);
+        draw('circle', { cx: ex, cy: ey, r: 3.5, class: 'gmap-node' }, g);
+        // كل خط صغير أداة (طويل) أو مادة (متوسط) أو خدمة مدفوعة (قصير)، ويمتلئ لونه حين تنهيه.
+        var bars = el('span', { class: 'gmap-bars', 'aria-hidden': 'true' }, goal.items.map(function (it) { return el('i', { 'data-ref': it.ref, title: it.type + ': ' + it.title, style: 'height:' + (it.type === 'مدفوع' ? 5 : it.inside ? 13 : 9) + 'px' }); }));
+        wheel.appendChild(place(el('button', { type: 'button', class: 'gmap-goal', 'data-branch': p.key, 'data-goal': goal.key, style: '--c:' + color(p), onclick: function () { go(p.key, goal.key); } }, [el('span', { text: goal.title }), bars]), [x, y]));
       });
-      draw('circle', { cx: node[0], cy: node[1], r: 22, class: 'gmap-halo' }, g);
-      draw('circle', { cx: node[0], cy: node[1], r: 12, class: 'gmap-node' }, g);
-      draw('text', { x: CX, y: CY - 422, 'text-anchor': 'middle', class: 'gmap-label' }, g).textContent = p.title;
-      g.addEventListener('click', function () { go(p.key); });
-      groups[p.key] = g;
-    });
-    draw('circle', { cx: CX, cy: CY, r: 52, class: 'gmap-core' }, svg);
-    draw('text', { x: CX, y: CY + 7, 'text-anchor': 'middle', class: 'gmap-core-label' }, svg).textContent = 'مشروعي';
-  }
-  function current() { return paths[turn].key; }
-  function spin() {
-    paths.forEach(function (p, i) {
-      var half = Math.floor(paths.length / 2), slot = ((i - turn + half) % paths.length + paths.length) % paths.length - half, g = groups[p.key];
-      // الاتجاه عربي: المسار التالي على اليسار.
-      g.style.transform = 'rotate(' + (-slot * STEP) + 'deg)';
-      g.classList.toggle('is-on', slot === 0);
-      g.style.opacity = slot === 0 ? 1 : Math.abs(slot) === 1 ? .75 : .45;
     });
   }
 
+  function finished(goal) { var need = steps(goal.items); return need.length > 0 && count(need) === need.length; }
   function refresh() {
-    var all = {}; paths.forEach(function (p) { itemsOf(p).forEach(function (i) { all[i.ref] = i; }); });
-    all = Object.keys(all).map(function (k) { return all[k]; });
-    var done = count(all);
+    var total = 0, done = 0;
+    paths.forEach(function (p) { p.goals.forEach(function (g) {
+      var ok = finished(g); total++; if (ok) done++;
+      root.querySelectorAll('.gmap-goal[data-branch="' + p.key + '"][data-goal="' + g.key + '"],[data-path="' + p.key + '"] details[data-goal="' + g.key + '"]').forEach(function (n) { n.classList.toggle('is-done', ok); });
+    }); });
     $('[data-done]').textContent = done;
-    $('.gmap-progress u').style.width = (all.length ? done / all.length * 100 : 0) + '%';
-    svg.querySelectorAll('.gmap-cell').forEach(function (c) { c.classList.toggle('is-done', marks.indexOf(c.dataset.ref) >= 0); });
-    svg.querySelectorAll('.gmap-col').forEach(function (c) { c.classList.toggle('is-on', c.dataset.goal === at.goal && c.parentNode === groups[at.path]); });
+    $('[data-ring]').setAttribute('stroke-dasharray', (total ? done / total * 126 : 0) + ' 126');
+    wheel.querySelectorAll('[data-ref]').forEach(function (b) { b.classList.toggle('is-done', marks.indexOf(b.dataset.ref) >= 0); });
+    wheel.querySelectorAll('[data-branch]').forEach(function (b) { b.classList.toggle('is-dim', !!at.path && b.dataset.branch !== at.path); b.classList.toggle('is-on', !!at.goal && b.dataset.branch === at.path && b.dataset.goal === at.goal); });
     panel.querySelectorAll('[data-refs]').forEach(function (box) {
       var refs = JSON.parse(box.dataset.refs), n = refs.filter(function (r) { return marks.indexOf(r) >= 0; }).length;
       if (box.type === 'checkbox') { box.checked = n === refs.length; box.indeterminate = n > 0 && n < refs.length; }
@@ -113,25 +102,15 @@
   function check(items, label) { return el('input', { type: 'checkbox', 'data-refs': refs(items), 'aria-label': 'أنجزت: ' + label, onchange: function (e) { toggle(items, e.target.checked); } }); }
   function doneButton(items) { return el('button', { type: 'button', class: 'gmap-done', 'data-refs': refs(items), onclick: function () { toggle(items, count(items) !== items.length); } }); }
 
-  function renderHead() {
-    var p = at.path ? pathOf(at.path) : null, shown = paths[turn];
-    $('[data-title]').textContent = p ? p.title : intro.title;
-    $('[data-description]').textContent = p ? p.description : intro.text;
-    $('.gmap-help').hidden = !!p;
-    root.style.setProperty('--map-now', color(shown));
-    tabs.replaceChildren.apply(tabs, paths.map(function (x) { return el('button', { type: 'button', style: '--dot:' + color(x), 'aria-pressed': String(x === (p || (wheelShown() ? shown : null))), text: x.title, onclick: function () { go(x.key); } }); }));
-    goals.hidden = !wheelShown();
-    goals.replaceChildren.apply(goals, shown.goals.map(function (g) { return el('button', { type: 'button', 'aria-pressed': String(at.path === shown.key && at.goal === g.key), onclick: function () { go(shown.key, g.key); } }, [document.createTextNode(g.title + ' '), el('small', { text: String(g.items.length) })]); }));
-    var goal = goalOf(p, at.goal), item = goal && goal.items.filter(function (i) { return i.ref === at.item; })[0];
-    var trail = p ? [['الخريطة', null], [p.title, [p.key]], goal && [goal.title, [p.key, goal.key]], item && [item.title, []]].filter(Boolean) : [];
-    crumbs.replaceChildren.apply(crumbs, trail.map(function (c, i) { return i === trail.length - 1 ? el('b', { text: c[0], 'aria-current': 'true' }) : el('button', { type: 'button', text: c[0], onclick: function () { go.apply(null, c[1] || []); } }); }));
-    root.querySelectorAll('.gmap-card').forEach(function (c) { c.classList.toggle('is-on', c.dataset.path === at.path); });
+  /* اللوحة نافذة فوق الصفحة: ما تحتها لا يستقبل التركيز ما دامت مفتوحة. */
+  function lock(on) {
+    document.documentElement.classList.toggle('gmap-locked', on);
+    document.querySelectorAll('.site-header,.site-footer,.sale-banner,.home-quick,.home-body,.gmap-stage').forEach(function (n) { n.inert = on; });
   }
-  function wheelShown() { return getComputedStyle(wheel).display !== 'none'; }
 
   function renderPanel() {
     var p = pathOf(at.path);
-    if (!p) { panel.hidden = true; panel.replaceChildren(); root.classList.remove('is-open', 'is-tool'); document.documentElement.classList.remove('gmap-locked'); return; }
+    if (!p) { panel.hidden = true; panel.replaceChildren(); root.classList.remove('is-open', 'is-tool'); lock(false); return; }
     var goal = goalOf(p, at.goal), item = goal && goal.items.filter(function (i) { return i.ref === at.item; })[0], body = [];
     var head = el('div', { class: 'gmap-panel-bar' }, [el('button', { type: 'button', class: 'gmap-btn', onclick: back }, [document.createTextNode('رجوع '), el('kbd', { text: 'Esc' })]), item && el('a', { class: 'gmap-btn', href: item.url, text: 'افتح في صفحة كاملة' })]);
     var title = el('h2', { tabindex: '-1', text: (item || goal || p).title });
@@ -157,7 +136,7 @@
     panel.replaceChildren.apply(panel, [head].concat(body, [el('p', { class: 'gmap-note small', 'data-note': '', role: 'status', text: root.dataset.save ? '' : 'تقدّمك محفوظ في هذا المتصفح. مع حساب مجاني تجده في أي جهاز.' }), item || goal ? doneButton(item ? [item] : steps(goal.items)) : null].filter(Boolean)));
     panel.hidden = false; panel.scrollTop = 0;
     root.classList.add('is-open'); root.classList.toggle('is-tool', !!item);
-    document.documentElement.classList.toggle('gmap-locked', !wheelShown());
+    lock(true);
     title.focus({ preventScroll: true });
   }
 
@@ -165,8 +144,7 @@
     var p = pathOf(path), g = goalOf(p, goal), i = g && g.items.filter(function (x) { return x.ref === item && x.inside; })[0];
     if (p && !at.path) opener = document.activeElement;
     at = { path: p ? p.key : null, goal: g ? g.key : null, item: i ? i.ref : null };
-    if (p) turn = paths.indexOf(p);
-    spin(); renderPanel(); renderHead(); refresh();
+    renderPanel(); refresh();
     if (!p && opener && document.contains(opener)) opener.focus({ preventScroll: true });
   }
   function go(path, goal, item) {
@@ -191,19 +169,16 @@
   }
   function openFind() { var i = find.querySelector('input'); i.value = ''; results(''); find.showModal(); i.focus(); }
 
-  buildWheel();
-  [tabs, wheel, $('.gmap-progress'), $('[data-find]')].forEach(function (n) { n.hidden = false; });
+  buildMap();
+  [$('.gmap-progress'), $('[data-find]')].forEach(function (n) { n.hidden = false; });
   root.classList.add('is-live');
+  $('[data-center]').addEventListener('click', function () { go('learning', 'start'); });
   $('[data-find]').addEventListener('click', openFind);
   find.querySelector('[data-close]').addEventListener('click', function () { find.close(); });
   find.addEventListener('click', function (e) { if (e.target === find) find.close(); });
   find.querySelector('input').addEventListener('input', function (e) { results(e.target.value); });
-  function step(by) { turn = (turn + by + paths.length) % paths.length; if (at.path) go(paths[turn].key); else { spin(); renderHead(); } }
-  root.querySelectorAll('[data-turn]').forEach(function (b) { b.addEventListener('click', function () { step(+b.dataset.turn); }); });
-  var from = null;
-  wheel.addEventListener('pointerdown', function (e) { from = e.clientX; });
-  wheel.addEventListener('pointerup', function (e) { if (from !== null && Math.abs(e.clientX - from) > 60) { step(e.clientX > from ? 1 : -1); wheel.dataset.dragged = '1'; setTimeout(function () { delete wheel.dataset.dragged; }, 0); } from = null; });
-  wheel.addEventListener('click', function (e) { if (wheel.dataset.dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
+  // الضغط خارج اللوحة يغلقها.
+  root.addEventListener('click', function (e) { if (e.target === root && at.path) go(); });
   $('.gmap-list').addEventListener('click', function (e) { var s = e.target.closest('summary'); if (!s) return; e.preventDefault(); go(s.closest('[data-path]').dataset.path, s.parentNode.dataset.goal); });
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey || find.open || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox') return;
@@ -211,6 +186,5 @@
     else if (e.code === 'KeyF' && root.getBoundingClientRect().bottom > 80) { e.preventDefault(); openFind(); }
   });
   window.addEventListener('popstate', fromUrl);
-  var wide = wheelShown(); window.addEventListener('resize', function () { if (wide !== wheelShown()) { wide = !wide; renderHead(); document.documentElement.classList.toggle('gmap-locked', !!at.path && !wide); } });
   fromUrl();
 })();

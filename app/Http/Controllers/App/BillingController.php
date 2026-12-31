@@ -6,6 +6,7 @@ use App\Domain\Commerce\Services\CreditLedger;
 use App\Domain\Commerce\Services\FulfillOrder;
 use App\Domain\Commerce\Services\PayPalClient;
 use App\Http\Controllers\Controller;
+use App\Support\Sale;
 use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
@@ -49,15 +50,16 @@ class BillingController extends Controller
             return back()->withErrors(['payment' => 'الدفع عبر PayPal غير مفعّل حالياً. تواصل مع الدعم.']);
         }
 
+        $amount = Sale::price((int) $plan->price);
         $order = DB::table('orders')
             ->where('workspace_id', $workspace->id)->where('plan_id', $plan->id)->where('status', 'pending')
-            ->where('amount', $plan->price)->where('currency', $plan->currency)
+            ->where('amount', $amount)->where('currency', $plan->currency)
             ->first();
         if (! $order) {
             $publicId = (string) Str::uuid();
             DB::table('orders')->insert([
                 'public_id' => $publicId, 'workspace_id' => $workspace->id, 'plan_id' => $plan->id,
-                'amount' => $plan->price, 'currency' => $plan->currency, 'status' => 'pending',
+                'amount' => $amount, 'currency' => $plan->currency, 'status' => 'pending',
                 'created_at' => now(), 'updated_at' => now(),
             ]);
             $order = DB::table('orders')->where('public_id', $publicId)->first();

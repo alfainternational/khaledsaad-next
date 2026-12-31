@@ -25,6 +25,7 @@
         <!-- No test may depend on, or spend, a real provider key that happens to sit in a developer's .env.
              Blanking them here makes every provider unconfigured until a test configures it itself (2026-11-10:
              a real Cloudflare key in .env silently turned a "nothing was sent" assertion into a live call). -->
+        <env name="PLATFORM_SALE_STARTS" value="" force="true"/>
         <env name="OPENAI_API_KEY" value=""/>
         <env name="GEMINI_API_KEY" value=""/>
         <env name="CLOUDFLARE_AI_TOKEN" value=""/>

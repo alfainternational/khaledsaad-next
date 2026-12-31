@@ -17,6 +17,12 @@ return [
     ],
     // «أثر الأسبوعي» يبقى متوقفاً حتى يثبت وصول البريد إلى صناديق خارجية.
     'weekly_enabled' => (bool) env('PLATFORM_WEEKLY_ENABLED', false),
+    // عرض محدود المدة. يبدأ وينتهي وحده؛ قيمة فارغة للبداية تعني لا عرض.
+    'sale' => [
+        'starts_at' => env('PLATFORM_SALE_STARTS', '2026-12-31T10:00:00+03:00'),
+        'hours' => 72,
+        'percent' => 50,
+    ],
     'backup_marker' => env('PLATFORM_BACKUP_MARKER'),
     // Minimum distinct learners before a behaviour pattern becomes a quality signal (blueprint §6.1).
     'quality_min_sample' => (int) env('PLATFORM_QUALITY_MIN_SAMPLE', 5),
