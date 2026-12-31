@@ -60,6 +60,28 @@ class LabCalculatorsTest extends TestCase
         $this->assertSame(80.0, Calculators::productPrice($input + ['returns' => 5])['values']['cost']);
     }
 
+    public function test_discount_break_even_and_freelance_calculators(): void
+    {
+        $discount = Calculators::discountImpact(['price' => 100, 'cost' => 75, 'fees' => 3, 'discount' => 10, 'orders' => 50])['values'];
+        $this->assertSame([22.0, 12.3, 90], [$discount['before'], $discount['after'], $discount['needed']]);
+        $this->assertEqualsWithDelta(78.86, $discount['extra'], 0.01);
+        $this->assertStringContainsString('يأخذ كل ربح', Calculators::discountImpact(['price' => 100, 'cost' => 75, 'discount' => 30, 'orders' => 50])['meaning']);
+        $this->assertNull(Calculators::discountImpact(['price' => 100, 'cost' => 75, 'discount' => 100])['values']['after']);
+
+        $month = Calculators::monthlyBreakEven(['fixed' => 500, 'price' => 100, 'cost' => 75, 'fees' => 3])['values'];
+        $this->assertSame([22.0, 23, 6.0], [$month['unit'], $month['orders'], $month['left']]);
+        $this->assertSame(69, Calculators::monthlyBreakEven(['fixed' => 500, 'goal' => 1000, 'price' => 100, 'cost' => 75, 'fees' => 3])['values']['orders']);
+        $this->assertNull(Calculators::monthlyBreakEven(['fixed' => 500, 'price' => 70, 'cost' => 75])['values']['orders']);
+
+        $rate = Calculators::freelanceRate(['income' => 6000, 'expenses' => 1000, 'hours' => 80, 'fees' => 5, 'project_hours' => 20, 'revisions' => 15])['values'];
+        $this->assertSame([92.11, 2118.43], [$rate['hourly'], $rate['project']]);
+        $this->assertNull(Calculators::freelanceRate(['income' => 6000])['values']['hourly']);
+
+        foreach (['discount-impact' => '12.30', 'monthly-break-even' => '23', 'freelance-rate' => '92.11'] as $slug => $headline) {
+            $this->get('/tools/calculators/'.$slug)->assertOk()->assertSee('data-headline>'.$headline.'<', false)->assertSee('شارك النتيجة')->assertDontSee('المعيار المرجعي');
+        }
+    }
+
     public function test_simulator_applies_declared_benchmarks_and_raises_rule_based_risks(): void
     {
         $result = CampaignSimulator::simulate(['budget' => 3000, 'audience_size' => 150000, 'channel' => 'instagram', 'cvr' => 3]);

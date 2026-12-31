@@ -5,7 +5,7 @@ namespace App\Domain\Lab\Services;
 use InvalidArgumentException;
 
 /**
- * The five calculators (blueprint §4.8). Pure functions: the page computes them instantly in the browser with the same
+ * The calculators (blueprint §4.8). Pure functions: the page computes them instantly in the browser with the same
  * formulas (see the calculator view script) and the server computes them here for the shareable/copyable result and tests.
  *
  * Benchmarks are written explicitly with their source so the learner can disagree with them:
@@ -24,6 +24,9 @@ class Calculators
             'roas' => self::roas($input),
             'conversion-sample' => self::conversion($input),
             'product-price' => self::productPrice($input),
+            'discount-impact' => self::discountImpact($input),
+            'monthly-break-even' => self::monthlyBreakEven($input),
+            'freelance-rate' => self::freelanceRate($input),
             default => throw new InvalidArgumentException('حاسبة غير معروفة.'),
         };
     }
@@ -70,6 +73,113 @@ class Calculators
             'meaning' => $meaning,
             'benchmark' => 'لا يوجد هامش صحيح لكل المنتجات. النتيجة قبل المصاريف الشهرية والضرائب، وقارن السعر بمنافسيك قبل اعتماده.',
             'values' => ['cost' => $cost, 'break_even' => $breakEven, 'target' => $target, 'profit' => $profit],
+        ];
+    }
+
+    /** What a discount leaves per order, and how many orders bring back the same total. Cost does not fall with the price. */
+    public static function discountImpact(array $i): array
+    {
+        $price = max(0, self::num($i, 'price'));
+        $cost = max(0, self::num($i, 'cost'));
+        $fees = max(0, self::num($i, 'fees')) / 100;
+        $discount = max(0, self::num($i, 'discount')) / 100;
+        $orders = max(0, self::num($i, 'orders'));
+        $valid = $price > 0 && $cost > 0 && $fees < 1 && $discount < 1;
+        $newPrice = $valid ? $price * (1 - $discount) : null;
+        $before = $valid ? round($price * (1 - $fees) - $cost, 2) : null;
+        $after = $valid ? round($newPrice * (1 - $fees) - $cost, 2) : null;
+        $comparable = $valid && $before > 0 && $after > 0;
+        $needed = $comparable && $orders > 0 ? (int) ceil(round($orders * $before / $after, 6)) : null;
+        $extra = $comparable ? ($before / $after - 1) * 100 : null;
+
+        $meaning = match (true) {
+            ! $valid => 'أدخل السعر والتكلفة، ونسبة خصم ورسوم أقل من 100٪.',
+            $before <= 0 => 'سعرك قبل الخصم لا يترك ربحاً. راجع السعر أو التكلفة قبل أي عرض.',
+            $after <= 0 => 'هذا الخصم يأخذ كل ربح الطلب. زيادة المبيعات لن تعوضه، فاختر خصماً أصغر.',
+            $extra < 0.05 => 'لا يغيّر هذا الخصم ربح الطلب.',
+            default => 'لتجمع الربح نفسه تحتاج إلى طلبات أكثر بنحو '.number_format($extra, 1).'٪. هل تتوقع هذه الزيادة فعلاً؟',
+        };
+
+        return [
+            'headline' => $after === null ? '—' : number_format($after, 2),
+            'label' => 'ربح الطلب بعد الخصم',
+            'rows' => [
+                ['السعر بعد الخصم', $newPrice === null ? '—' : number_format($newPrice, 2)],
+                ['ربح الطلب قبل الخصم', $before === null ? '—' : number_format($before, 2)],
+                ['نقص ربح الطلب', $valid && $before > 0 ? number_format(($before - $after) / $before * 100, 1).'٪' : '—'],
+                ['الطلبات اللازمة للربح نفسه', $needed === null ? '—' : number_format($needed)],
+            ],
+            'meaning' => $meaning,
+            'benchmark' => 'تفترض النتيجة أن تكلفة الطلب لا تتغير مع الخصم. الحساب قبل المصاريف الشهرية والضرائب، ولا يتوقع أثر الخصم على الطلب.',
+            'values' => ['before' => $before, 'after' => $after, 'needed' => $needed, 'extra' => $extra],
+        ];
+    }
+
+    /** Orders per month that cover fixed expenses plus an optional profit goal. */
+    public static function monthlyBreakEven(array $i): array
+    {
+        $fixed = max(0, self::num($i, 'fixed'));
+        $goal = max(0, self::num($i, 'goal'));
+        $price = max(0, self::num($i, 'price'));
+        $cost = max(0, self::num($i, 'cost'));
+        $fees = max(0, self::num($i, 'fees')) / 100;
+        $valid = $price > 0 && $cost > 0 && $fixed + $goal > 0;
+        $unit = $valid ? round($price * (1 - $fees) - $cost, 2) : null;
+        $orders = $unit > 0 ? (int) ceil(round(($fixed + $goal) / $unit, 6)) : null;
+        $left = $orders === null ? null : round($orders * $unit - $fixed, 2);
+
+        $meaning = match (true) {
+            ! $valid => 'أدخل مصاريفك الشهرية وسعر الطلب وتكلفته.',
+            $orders === null => 'كل طلب لا يترك ربحاً، فلا يوجد عدد طلبات يغطي مصاريفك. ارفع السعر أو خفّض التكلفة أولاً.',
+            default => 'عند '.number_format($orders).' طلب في الشهر تغطي مصاريفك ويبقى لك '.number_format($left, 2).'. قارن العدد بمبيعاتك الحالية.',
+        };
+
+        return [
+            'headline' => $orders === null ? '—' : number_format($orders),
+            'label' => 'عدد الطلبات المطلوب في الشهر',
+            'rows' => [
+                ['ربح الطلب الواحد', $unit === null ? '—' : number_format($unit, 2)],
+                ['المبيعات المطلوبة في الشهر', $orders === null ? '—' : number_format($orders * $price, 2)],
+                ['متوسط الطلبات في اليوم', $orders === null ? '—' : number_format($orders / 30, 1)],
+                ['يبقى لك بعد المصاريف', $left === null ? '—' : number_format($left, 2)],
+            ],
+            'meaning' => $meaning,
+            'benchmark' => 'اكتب في المصاريف الشهرية ما تدفعه حتى لو لم تبع شيئاً، مثل الإيجار والاشتراكات والرواتب. الحساب قبل الضرائب، ويفترض أن السعر والتكلفة ثابتان.',
+            'values' => ['unit' => $unit, 'orders' => $orders, 'left' => $left],
+        ];
+    }
+
+    /** Hourly floor from the income a freelancer needs; only hours a client pays for count. */
+    public static function freelanceRate(array $i): array
+    {
+        $need = max(0, self::num($i, 'income')) + max(0, self::num($i, 'expenses'));
+        $hours = max(0, self::num($i, 'hours'));
+        $fees = max(0, self::num($i, 'fees')) / 100;
+        $project = max(0, self::num($i, 'project_hours'));
+        $revisions = max(0, self::num($i, 'revisions')) / 100;
+        $up = fn (float $n) => ceil(round($n * 100, 6)) / 100;
+        $hourly = $need > 0 && $hours > 0 && $fees < 1 ? $need / (1 - $fees) / $hours : null;
+        $total = $project * (1 + $revisions);
+        $price = $hourly !== null && $total > 0 ? $up($hourly * $total) : null;
+
+        $meaning = match (true) {
+            $hourly === null => 'أدخل دخلك المطلوب وساعاتك المدفوعة، ورسوماً أقل من 100٪.',
+            $price === null => 'هذا أقل سعر للساعة يحقق الدخل الذي كتبته إذا بعت كل ساعاتك المدفوعة.',
+            default => 'مشروع يحتاج '.number_format($total, 1).' ساعة مع التعديلات لا يقل سعره عن '.number_format($price, 2).'.',
+        };
+
+        return [
+            'headline' => $hourly === null ? '—' : number_format($up($hourly), 2),
+            'label' => 'أقل سعر للساعة',
+            'rows' => [
+                ['المطلوب شهرياً بعد الرسوم', number_format($need, 2)],
+                ['المطلوب شهرياً قبل الرسوم', $hourly === null ? '—' : number_format($up($need / (1 - $fees)), 2)],
+                ['ساعات المشروع مع التعديلات', number_format($total, 1)],
+                ['أقل سعر للمشروع', $price === null ? '—' : number_format($price, 2)],
+            ],
+            'meaning' => $meaning,
+            'benchmark' => 'احسب الساعات التي يدفع العميل مقابلها فقط، لا وقت العروض والمراسلة. النتيجة حد أدنى قبل الضرائب، ويمكنك طلب سعر أعلى بحسب قيمة العمل.',
+            'values' => ['hourly' => $hourly === null ? null : $up($hourly), 'project' => $price],
         ];
     }
 

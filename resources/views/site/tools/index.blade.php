@@ -1,6 +1,6 @@
 @extends('layouts.platform')
 @section('title', 'المختبر التسويقي — أثر')
-@section('description', 'عشرة مولدات تعمل بقوالب بلا ذكاء اصطناعي، خمس حاسبات ومحاكي حملة إعلانية: من السؤال إلى أصل قابل للاستخدام يُحفظ في مشروعك.')
+@section('description', 'عشرة مولدات تعمل بقوالب بلا ذكاء اصطناعي، ثماني حاسبات ومحاكي حملة إعلانية: من السؤال إلى أصل قابل للاستخدام يُحفظ في مشروعك.')
 @section('content')
 @php($labItems = collect($generators)->map(fn ($t) => [$t->name, route('tools.show', $t)])->concat(collect($calculators)->map(fn ($t) => [$t->name, route('tools.calculator', $t->slug)]))->when($simulator ?? null, fn ($c) => $c->push([$simulator->name, route('tools.simulator')]))->when($panel ?? null, fn ($c) => $c->push([$panel->name, route('tools.panel')]))->when($studio ?? null, fn ($c) => $c->push([$studio->name, route('tools.studio')]))->when($reader ?? null, fn ($c) => $c->push([$reader->name, route('tools.reader')]))->values())
 <x-athar.schema :data="['@type' => 'CollectionPage', 'name' => 'المختبر التسويقي', 'description' => html_entity_decode(trim($__env->yieldContent('description')), ENT_QUOTES), 'url' => route('tools.index'), 'inLanguage' => 'ar', 'mainEntity' => ['@type' => 'ItemList', 'numberOfItems' => $labItems->count(), 'itemListElement' => $labItems->map(fn ($i, $k) => ['@type' => 'ListItem', 'position' => $k + 1, 'name' => $i[0], 'url' => $i[1]])->all()]]" />
@@ -31,7 +31,7 @@
 </div></section>
 
 <section class="section-tight" id="calculators"><div class="shell">
-    <div class="split"><div><span class="kicker">الحاسبات</span><h2>خمس حاسبات بنتيجة فورية</h2><p class="muted">مجانية بلا تسجيل: الرقم، ماذا يعني، ومعياره المرجعي.</p></div></div>
+    <div class="split"><div><span class="kicker">الحاسبات</span><h2>ثماني حاسبات بنتيجة فورية</h2><p class="muted">مجانية بلا تسجيل: الرقم، ماذا يعني، ومعياره المرجعي.</p></div></div>
     <div class="grid grid-4 tool-grid" data-tool-grid>
         @foreach($calculators as $tool)
         <a class="card is-link tool-card" href="{{ route('tools.calculator', $tool->slug) }}" data-category="{{ $tool->category }}" @if($category !== '' && $tool->category !== $category) hidden @endif>
