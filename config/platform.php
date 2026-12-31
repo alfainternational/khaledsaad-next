@@ -23,6 +23,16 @@ return [
         'hours' => 72,
         'percent' => 50,
     ],
+    // فيديو المقال: يظهر بعد إضافة رقم الفيديو المنشور فقط.
+    'article_videos' => [
+        'how-to-price-your-product' => [
+            'id' => null,
+            'title' => 'كيف أسعّر منتجي؟ 4 أرقام قبل أن تبيع أي قطعة',
+            'description' => 'منتج واحد من تكلفته الحقيقية إلى أقل سعر يغطيها والسعر الذي يحقق هامشك، ثم الخصم ومصاريف الشهر.',
+            'poster' => 'images/video-how-to-price.jpg',
+            'minutes' => 6, 'duration' => 'PT6M1S', 'published' => '2026-12-31T00:00:00+03:00',
+        ],
+    ],
     'backup_marker' => env('PLATFORM_BACKUP_MARKER'),
     // Minimum distinct learners before a behaviour pattern becomes a quality signal (blueprint §6.1).
     'quality_min_sample' => (int) env('PLATFORM_QUALITY_MIN_SAMPLE', 5),

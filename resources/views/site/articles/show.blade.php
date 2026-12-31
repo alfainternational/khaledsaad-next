@@ -29,6 +29,7 @@
     <div class="article-main">
         <x-athar.flash />
         @if($article->tldr)<section class="reading-summary" id="tldr" aria-label="خلاصة المادة"><x-athar.kicker>في دقيقة</x-athar.kicker><p>{{ $article->tldr }}</p></section>@endif
+        <x-athar.article-video :slug="$article->slug" />
         @if($readingIndexed)<details class="toc-mobile-box"><summary>في هذه المادة</summary><ol>@foreach($headings as $id => $text)<li><a href="#{{ $id }}">{{ $text }}</a></li>@endforeach</ol></details>@endif
         <div class="article-body prose">{!! $bodyHtml !!}</div>
 

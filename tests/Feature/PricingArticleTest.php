@@ -35,6 +35,24 @@ class PricingArticleTest extends TestCase
         $this->assertSame('عنوان المحرر', ContentItem::query()->where('slug', 'how-to-price-your-product')->sole()->title);
     }
 
+    public function test_article_video_appears_only_after_it_is_published(): void
+    {
+        $this->seed();
+        $key = 'platform.article_videos';
+        $videos = config($key);
+        $videos['how-to-price-your-product']['id'] = null;
+        config([$key => $videos]);
+        $this->get('/articles/how-to-price-your-product')->assertOk()->assertDontSee('VideoObject', false);
+
+        $videos['how-to-price-your-product']['id'] = 'abcdefghijk';
+        config([$key => $videos]);
+        $page = $this->get('/articles/how-to-price-your-product')->assertOk()
+            ->assertSee('data-video="abcdefghijk"', false)->assertSee('VideoObject', false);
+        $this->assertStringContainsString("frame-src 'self' https://www.youtube-nocookie.com", $page->headers->get('Content-Security-Policy'));
+        $other = ContentItem::query()->published()->where('section', 'articles')->where('slug', '!=', 'how-to-price-your-product')->firstOrFail();
+        $this->get('/articles/'.$other->slug)->assertOk()->assertDontSee('data-video=', false);
+    }
+
     public function test_reviewed_wording_reaches_an_existing_article_without_touching_editor_changes(): void
     {
         $this->seed();
