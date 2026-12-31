@@ -29,29 +29,32 @@ use App\Http\Controllers\App\VisualStudioController;
 use App\Http\Controllers\App\WatchController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\QrController;
 use App\Http\Controllers\PublicSiteController;
+use App\Http\Controllers\QrController;
 use App\Http\Controllers\Site\AcademyController;
 use App\Http\Controllers\Site\AssessController;
 use App\Http\Controllers\Site\AssetController;
 use App\Http\Controllers\Site\CertificateController;
 use App\Http\Controllers\Site\CurrencyController;
 use App\Http\Controllers\Site\EventController;
+use App\Http\Controllers\Site\GrowthMapController;
 use App\Http\Controllers\Site\HomeController;
 use App\Http\Controllers\Site\LabController;
 use App\Http\Controllers\Site\LessonController;
 use App\Http\Controllers\Site\MagazineController;
 use App\Http\Controllers\Site\NewsletterController;
 use App\Http\Controllers\Site\PageController;
-use App\Http\Controllers\Site\StoreController;
+use App\Http\Controllers\Site\PricingSheetController;
 use App\Http\Controllers\Site\ResourceController;
 use App\Http\Controllers\Site\SearchController;
+use App\Http\Controllers\Site\StoreController;
 use App\Http\Controllers\Webhooks\PayPalWebhookController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::post('/map/marks', [GrowthMapController::class, 'mark'])->middleware(['auth', 'throttle:events'])->name('map.mark');
 
 // المجلة (§4.10–4.11): الأقسام الخمسة، المادة، القاموس، المواضيع (= المسارات)، الوسوم، المؤلفون.
 Route::get('/articles', [MagazineController::class, 'index'])->name('articles.index');
@@ -100,6 +103,13 @@ Route::get('/tools/simulator', [LabController::class, 'simulator'])->name('tools
 Route::get('/tools/panel', [LabController::class, 'panel'])->name('tools.panel');
 Route::get('/tools/studio', [LabController::class, 'studio'])->name('tools.studio');
 Route::get('/tools/reader', [LabController::class, 'reader'])->name('tools.reader');
+// قائمة تسعير المنتجات: تعمل للزائر من الجلسة، وتُحفظ في الحساب بعد الدخول.
+Route::get('/tools/pricing', [PricingSheetController::class, 'index'])->name('tools.pricing');
+Route::get('/tools/pricing/export', [PricingSheetController::class, 'export'])->middleware('throttle:events')->name('tools.pricing.export');
+Route::get('/tools/pricing/save', [PricingSheetController::class, 'save'])->middleware('auth')->name('tools.pricing.save');
+Route::post('/tools/pricing', [PricingSheetController::class, 'store'])->middleware('throttle:events')->name('tools.pricing.store');
+Route::put('/tools/pricing/{product}', [PricingSheetController::class, 'update'])->whereUuid('product')->middleware('throttle:events')->name('tools.pricing.update');
+Route::delete('/tools/pricing/{product}', [PricingSheetController::class, 'destroy'])->whereUuid('product')->middleware('throttle:events')->name('tools.pricing.destroy');
 Route::get('/tools/{tool}', [LabController::class, 'show'])->name('tools.show');
 Route::post('/tools/{tool}/generate', [LabController::class, 'generate'])->middleware('throttle:events')->name('tools.generate');
 Route::get('/a/{token}', [LabController::class, 'shared'])->name('assets.shared');

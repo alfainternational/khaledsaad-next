@@ -8,7 +8,7 @@
 @foreach($tags as $tag)<url><loc>{{ route('tags.show',$tag) }}</loc></url>@endforeach
 @foreach($authors as $author)<url><loc>{{ route('authors.show',$author) }}</loc></url>@endforeach
 @foreach($courses as $course)<url><loc>{{ route('academy.show',$course) }}</loc><lastmod>{{ $course->updated_at->toAtomString() }}</lastmod></url>@foreach($course->lessons as $lesson)@if($lesson->isPublished())<url><loc>{{ route('academy.lesson',[$course,$lesson]) }}</loc><lastmod>{{ $lesson->updated_at->toAtomString() }}</lastmod></url>@endif @endforeach @endforeach
-@if($products->isNotEmpty())<url><loc>{{ route('store.index') }}</loc></url>@endif
+@if($products->isNotEmpty())<url><loc>{{ route('tools.pricing'),route('store.index') }}</loc></url>@endif
 @foreach($products as $product)<url><loc>{{ route('store.show', $product) }}</loc><lastmod>{{ $product->updated_at->toAtomString() }}</lastmod></url>@endforeach
 @foreach($tools as $tool)<url><loc>{{ \App\Support\Markdown::toolUrl($tool) }}</loc><lastmod>{{ $tool->updated_at->toAtomString() }}</lastmod></url>@endforeach
 @foreach(['/', '/about', '/contact', '/terms', '/privacy'] as $path)<url><loc>{{ \App\Support\SiteLocale::url('en', $path) }}</loc></url>@endforeach

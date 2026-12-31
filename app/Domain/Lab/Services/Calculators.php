@@ -67,7 +67,7 @@ class Calculators
             'rows' => [
                 ['تكاليف الطلب قبل رسوم الدفع', number_format($cost, 2)],
                 ['أقل سعر يغطي هذه التكاليف', $breakEven === null ? '—' : number_format($breakEven, 2)],
-                ['ربح الطلب بسعرك الحالي', $profit === null ? '— (أدخل سعرك)' : number_format($profit, 2)],
+                ['المتبقي من الطلب بسعرك الحالي', $profit === null ? '— (أدخل سعرك)' : number_format($profit, 2)],
                 ['هامشك الحالي', $current === null ? '—' : number_format($current * 100, 1).'٪'],
             ],
             'meaning' => $meaning,
@@ -95,19 +95,19 @@ class Calculators
         $meaning = match (true) {
             ! $valid => 'أدخل السعر والتكلفة، ونسبة خصم ورسوم أقل من 100٪.',
             $before <= 0 => 'سعرك قبل الخصم لا يترك ربحاً. راجع السعر أو التكلفة قبل أي عرض.',
-            $after <= 0 => 'هذا الخصم يأخذ كل ربح الطلب. زيادة المبيعات لن تعوضه، فاختر خصماً أصغر.',
-            $extra < 0.05 => 'لا يغيّر هذا الخصم ربح الطلب.',
-            default => 'لتجمع الربح نفسه تحتاج إلى طلبات أكثر بنحو '.number_format($extra, 1).'٪. هل تتوقع هذه الزيادة فعلاً؟',
+            $after <= 0 => 'هذا الخصم يأخذ كل المتبقي من الطلب. زيادة المبيعات لن تعوضه، فاختر خصماً أصغر.',
+            $extra < 0.05 => 'لا يغيّر هذا الخصم المتبقي من الطلب.',
+            default => 'لتجمع المبلغ نفسه تحتاج إلى طلبات أكثر بنحو '.number_format($extra, 1).'٪'.($needed === null ? '' : '، أي '.number_format($needed - $orders).' طلباً إضافياً بعد التقريب إلى طلبات كاملة').'. هل تتوقع هذه الزيادة فعلاً؟',
         };
 
         return [
             'headline' => $after === null ? '—' : number_format($after, 2),
-            'label' => 'ربح الطلب بعد الخصم',
+            'label' => 'المتبقي من الطلب بعد الخصم',
             'rows' => [
                 ['السعر بعد الخصم', $newPrice === null ? '—' : number_format($newPrice, 2)],
-                ['ربح الطلب قبل الخصم', $before === null ? '—' : number_format($before, 2)],
-                ['نقص ربح الطلب', $valid && $before > 0 ? number_format(($before - $after) / $before * 100, 1).'٪' : '—'],
-                ['الطلبات اللازمة للربح نفسه', $needed === null ? '—' : number_format($needed)],
+                ['المتبقي من الطلب قبل الخصم', $before === null ? '—' : number_format($before, 2)],
+                ['نقص المتبقي من الطلب', $valid && $before > 0 ? number_format(($before - $after) / $before * 100, 1).'٪' : '—'],
+                ['الطلبات اللازمة لتعويض الخصم', $needed === null ? '—' : number_format($needed)],
             ],
             'meaning' => $meaning,
             'benchmark' => 'تفترض النتيجة أن تكلفة الطلب لا تتغير مع الخصم. الحساب قبل المصاريف الشهرية والضرائب، ولا يتوقع أثر الخصم على الطلب.',
@@ -138,7 +138,7 @@ class Calculators
             'headline' => $orders === null ? '—' : number_format($orders),
             'label' => 'عدد الطلبات المطلوب في الشهر',
             'rows' => [
-                ['ربح الطلب الواحد', $unit === null ? '—' : number_format($unit, 2)],
+                ['المتبقي من الطلب الواحد', $unit === null ? '—' : number_format($unit, 2)],
                 ['المبيعات المطلوبة في الشهر', $orders === null ? '—' : number_format($orders * $price, 2)],
                 ['متوسط الطلبات في اليوم', $orders === null ? '—' : number_format($orders / 30, 1)],
                 ['يبقى لك بعد المصاريف', $left === null ? '—' : number_format($left, 2)],

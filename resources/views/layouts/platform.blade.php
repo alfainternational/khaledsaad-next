@@ -33,7 +33,7 @@
     @endif
     <link rel="alternate" type="application/rss+xml" title="أحدث محتوى أثر" href="{{ route('feed') }}">
     @stack('before-styles')
-    <script nonce="{{ $cspNonce }}">(function(){var t;try{t=localStorage.getItem('athar-theme');if(localStorage.getItem('athar-depth')==='fast'){document.documentElement.classList.add('fast')}}catch(e){}if(t!=='dark'&&t!=='light'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('js');try{var z=Intl.DateTimeFormat().resolvedOptions().timeZone,m='athar-tz='+encodeURIComponent(z||'');if(z&&document.cookie.split('; ').indexOf(m)<0){document.cookie=m+';path=/;max-age=31536000;samesite=lax';window.atharZoneChanged=document.cookie.split('; ').indexOf(m)>=0}}catch(e){}})();</script>
+    <script nonce="{{ $cspNonce }}">(function(){var t;try{t=localStorage.getItem('athar-theme');if(localStorage.getItem('athar-depth')==='fast'){document.documentElement.classList.add('fast')}}catch(e){}if(t!=='dark'&&t!=='light'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('js');if(window.self!==window.top){document.documentElement.classList.add('embedded')}try{var z=Intl.DateTimeFormat().resolvedOptions().timeZone,m='athar-tz='+encodeURIComponent(z||'');if(z&&document.cookie.split('; ').indexOf(m)<0){document.cookie=m+';path=/;max-age=31536000;samesite=lax';window.atharZoneChanged=document.cookie.split('; ').indexOf(m)>=0}}catch(e){}})();</script>
     <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ asset('fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2') }}">
     <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ asset('fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2') }}">
     <link rel="stylesheet" href="{{ asset('css/platform.css') }}?v={{ filemtime(public_path('css/platform.css')) }}">
@@ -87,6 +87,7 @@
     </div>
 </div></header>
 @if(! $en)<div id="search-layer" class="search-layer" hidden><form action="{{ route('search') }}" role="search"><label class="sr-only" for="layer-q">ابحث في المنصة</label><input id="layer-q" class="input" name="q" placeholder="ابحث عن درس أو أداة أو مادة…"><button class="btn btn-primary" type="submit">بحث</button><button class="btn btn-secondary search-close" type="button">إغلاق</button></form></div>@endif
+<script nonce="{{ $cspNonce }}">if(document.documentElement.classList.contains('embedded')){document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&!a.target&&(a.origin!==location.origin||!/^\/(tools|qr|media)(\/|$)/.test(a.pathname)))a.target='_top'},true)}</script>
 <main id="main">@yield('content')</main>
 @if(!empty($compactLayout))
 <footer class="auth-footer"><a href="{{ route('home') }}">{{ __('أثر · خالد سعد') }}</a><a href="{{ route('contact') }}">{{ __('تواصل معنا') }}</a><span>© {{ date('Y') }} {{ __('أثر') }}</span></footer>

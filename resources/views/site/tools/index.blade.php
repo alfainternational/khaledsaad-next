@@ -32,6 +32,7 @@
 
 <section class="section-tight" id="calculators"><div class="shell">
     <div class="split"><div><span class="kicker">الحاسبات</span><h2>ثماني حاسبات بنتيجة فورية</h2><p class="muted">مجانية بلا تسجيل: الرقم، ماذا يعني، ومعياره المرجعي.</p></div></div>
+    <a class="card is-link tool-card simulator-card" href="{{ route('tools.pricing') }}" style="margin-bottom:20px"><span class="card-tag">التسعير · قائمة محفوظة</span><h3>قائمة تسعير المنتجات</h3><p class="card-desc">أضف منتجاتك وقارن المتبقي من كل طلب، وجرّب الخصم عليها كلها.</p><div class="card-meta"><span>مجانية</span><span>تُحفظ في حسابك</span></div></a>
     <div class="grid grid-4 tool-grid" data-tool-grid>
         @foreach($calculators as $tool)
         <a class="card is-link tool-card" href="{{ route('tools.calculator', $tool->slug) }}" data-category="{{ $tool->category }}" @if($category !== '' && $tool->category !== $category) hidden @endif>

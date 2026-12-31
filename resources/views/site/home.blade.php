@@ -7,12 +7,13 @@
 @section('content')
 @php($problems = \App\Domain\Assessment\Services\Catalog::PROBLEMS)
 @php($budgets = \App\Domain\Assessment\Services\Catalog::BUDGETS)
-<section class="hero"><div class="shell hero-grid">
+@include('partials.growth-map')
+<section class="section section-soft" id="first-step-section"><div class="shell hero-grid">
     <div>
-        <x-athar.kicker>منصة تعلّم بالممارسة للتسويق والذكاء الاصطناعي</x-athar.kicker>
-        <h1>تعلّم. طبّق.<br><em>قِس الأثر.</em></h1>
-        <p class="lead">كل درس ينتهي بأصل لمشروعك أنت، وكل أصل يُقاس في الواقع.</p>
-        <div class="btn-row"><x-athar.button href="{{ route('assess.start') }}">شخّص مشروعك مجاناً</x-athar.button><x-athar.button variant="secondary" href="{{ route('academy.index') }}">تصفّح الأكاديمية</x-athar.button></div>
+        <x-athar.kicker>لا تعرف من أين تبدأ؟</x-athar.kicker>
+        <h2>قل لنا مشكلتك، ونقترح عليك <em>أول خطوة</em></h2>
+        <p class="lead">أو أجب عن أسئلة التشخيص، واخرج بخريطة أولويات لمشروعك.</p>
+        <div class="btn-row"><x-athar.button variant="secondary" href="{{ route('assess.start') }}">شخّص مشروعك مجاناً</x-athar.button></div>
     </div>
     @if($continue)
     <div class="try-box" id="continue-box">
@@ -47,7 +48,7 @@
 </div></section>
 
 @if($products->isNotEmpty())
-<section class="section section-soft"><div class="shell">
+<section class="section"><div class="shell">
     <div class="section-heading split"><div><x-athar.kicker>المتجر</x-athar.kicker><h2>تريد أن ننجزها لك؟</h2><p>خدمات مكتوبة وحزم جاهزة، بسعر وموعد معلنين قبل الدفع.</p></div><x-athar.button variant="text" href="{{ route('store.index') }}">كل الخدمات والحزم ←</x-athar.button></div>
     <div class="grid grid-3">@foreach($products->take(3) as $product)<x-athar.product-card :product="$product" />@endforeach</div>
 </div></section>
@@ -70,11 +71,6 @@
         <a class="audience-card owner" href="{{ route('academy.index') }}#program-owner"><div><h3>أصحاب المشاريع</h3><ol><li>تشخيص مشروعك</li><li>خريطة أولويات</li><li>دروس عن مشروعك</li><li>أثر يُقاس</li></ol></div><span class="arrow">برنامج أصحاب المشاريع ←</span></a>
         <a class="audience-card marketer" href="{{ route('academy.index') }}#program-marketer"><div><h3>المسوّقون والوكالات</h3><ol><li>سلاسل أصول لكل عميل</li><li>مشاركة بروابط للعملاء</li><li>مسارات متقدمة في القياس والأتمتة</li></ol></div><span class="arrow">برنامج المسوّقين ←</span></a>
     </div>
-</div></section>
-
-<section class="section section-dark"><div class="shell">
-    <div class="section-heading"><x-athar.kicker>النظام المتصل</x-athar.kicker><h2>خمس خطوات، لا تتوقف عند القراءة</h2><p>كل خطوة تقود إلى التالية حتى تصبح المعرفة أصلاً يُقاس.</p></div>
-    <ol class="steps"><li><b>1</b><h3>اكتشف</h3><p>تشخيص لمشروعك ينتهي بخريطة أولويات.</p></li><li><b>2</b><h3>تعلّم</h3><p>درس قصير يبدأ بقرارك قبل الشرح.</p></li><li><b>3</b><h3>طبّق</h3><p>مختبر مضمّن يحوّل الدرس إلى أصل.</p></li><li><b>4</b><h3>احفظ</h3><p>الأصل في مشروعك بإصداراته.</p></li><li><b>5</b><h3>قِس</h3><p>التزام واقعي ونتيجة تُسجَّل بعد أسبوع.</p></li></ol>
 </div></section>
 
 <section class="section"><div class="shell">

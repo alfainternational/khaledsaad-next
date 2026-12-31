@@ -9,6 +9,7 @@ use App\Domain\Assessment\Services\AssessmentEngine;
 use App\Domain\Assessment\Services\Catalog;
 use App\Domain\Assessment\Services\FirstStepAdvisor;
 use App\Domain\Content\Models\ContentItem;
+use App\Domain\Growth\Services\GrowthMap;
 use App\Domain\Insights\Services\EventRecorder;
 use App\Domain\Lab\Models\Tool;
 use App\Domain\Lab\Models\ToolOutput;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 
 class HomeController extends Controller
 {
-    public function __invoke(Request $request, FirstStepAdvisor $advisor, AssessmentEngine $engine, ProgressService $progress, EventRecorder $events, Viewer $viewer)
+    public function __invoke(Request $request, FirstStepAdvisor $advisor, AssessmentEngine $engine, ProgressService $progress, EventRecorder $events, Viewer $viewer, GrowthMap $map)
     {
         $events->record($request, 'visit.home');
 
@@ -40,6 +41,8 @@ class HomeController extends Controller
         }
 
         return view('site.home', [
+            'map' => $map->paths(),
+            'marks' => $map->marks($viewer->isMember() ? $request->user() : null),
             'products' => StoreProduct::published()->withCount('files')->limit(6)->get(),
             'continue' => $continue,
             'firstStep' => $firstStep,

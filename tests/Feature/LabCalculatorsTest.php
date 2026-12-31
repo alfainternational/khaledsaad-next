@@ -65,7 +65,7 @@ class LabCalculatorsTest extends TestCase
         $discount = Calculators::discountImpact(['price' => 100, 'cost' => 75, 'fees' => 3, 'discount' => 10, 'orders' => 50])['values'];
         $this->assertSame([22.0, 12.3, 90], [$discount['before'], $discount['after'], $discount['needed']]);
         $this->assertEqualsWithDelta(78.86, $discount['extra'], 0.01);
-        $this->assertStringContainsString('يأخذ كل ربح', Calculators::discountImpact(['price' => 100, 'cost' => 75, 'discount' => 30, 'orders' => 50])['meaning']);
+        $this->assertStringContainsString('يأخذ كل المتبقي', Calculators::discountImpact(['price' => 100, 'cost' => 75, 'discount' => 30, 'orders' => 50])['meaning']);
         $this->assertNull(Calculators::discountImpact(['price' => 100, 'cost' => 75, 'discount' => 100])['values']['after']);
 
         $month = Calculators::monthlyBreakEven(['fixed' => 500, 'price' => 100, 'cost' => 75, 'fees' => 3])['values'];
@@ -78,7 +78,7 @@ class LabCalculatorsTest extends TestCase
         $this->assertNull(Calculators::freelanceRate(['income' => 6000])['values']['hourly']);
 
         foreach (['discount-impact' => '12.30', 'monthly-break-even' => '23', 'freelance-rate' => '92.11'] as $slug => $headline) {
-            $this->get('/tools/calculators/'.$slug)->assertOk()->assertSee('data-headline>'.$headline.'<', false)->assertSee('شارك النتيجة')->assertDontSee('المعيار المرجعي');
+            $this->get('/tools/calculators/'.$slug)->assertOk()->assertSee('data-headline>'.$headline.'<', false)->assertSee('شارك رابط الأداة')->assertDontSee('المعيار المرجعي');
         }
     }
 

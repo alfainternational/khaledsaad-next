@@ -10,7 +10,7 @@
     <span class="kicker">{{ $tool->category }} · حاسبة مجانية</span>
     <h1>{{ $tool->name }}</h1>
     <p class="lead">{{ $tool->description }}</p>
-    <nav class="filters" aria-label="الحاسبات">@foreach($calculators as $c)<a href="{{ route('tools.calculator', $c->slug) }}" @if($c->slug === $tool->slug) aria-current="true" @endif>{{ $c->name }}</a>@endforeach</nav>
+    <nav class="filters calc-switch" aria-label="الحاسبات">@foreach($calculators as $c)<a href="{{ route('tools.calculator', $c->slug) }}" @if($c->slug === $tool->slug) aria-current="true" @endif>{{ $c->name }}</a>@endforeach</nav>
 </div></section>
 <section class="section-tight"><div class="shell tool-layout calc-layout" id="calc" data-calc="{{ $tool->slug }}">
     <form class="lab" method="get" action="{{ route('tools.calculator', $tool->slug) }}" id="calc-form">
@@ -32,9 +32,10 @@
             <textarea class="sr-only" id="calc-copy" readonly aria-hidden="true" tabindex="-1">{{ $result['label'] }}: {{ $result['headline'] }}
 @foreach($result['rows'] as [$k, $v]){{ $k }}: {{ $v }}
 @endforeach{{ $result['meaning'] }}</textarea>
-            <div class="btn-row"><button class="btn btn-secondary" type="button" data-copy-target="#calc-copy">نسخ النتيجة</button>@if($isPricing)<button class="btn btn-secondary" type="button" id="calc-share" hidden>شارك النتيجة</button>@endif</div>
+            <div class="btn-row"><button class="btn btn-secondary" type="button" data-copy-target="#calc-copy">نسخ النتيجة</button>@if($isPricing)<button class="btn btn-secondary" type="button" id="calc-share" hidden>شارك رابط الأداة</button><button class="btn btn-text" type="button" id="calc-share-numbers" hidden>شارك مع أرقامي</button>@endif</div>@if($isPricing)<p class="small muted" style="margin:8px 0 0">رابط الأداة لا يحمل أرقامك. «شارك مع أرقامي» يضعها في الرابط، ويراها كل من يفتحه.</p>@endif
         </div>
         @if($tool->slug === 'product-price')
+        <div class="side-box"><h3>عندك أكثر من منتج؟</h3><p class="small muted" style="margin:0">أضفها كلها وقارنها واحفظها في <a href="{{ route('tools.pricing') }}">قائمة تسعير المنتجات</a>. مجانية داخل الموقع.</p></div>
         <div class="side-box"><h3>كم تدفع لجذب عميل؟</h3><p class="small muted" style="margin:0">الربح المتبقي من الطلب هو أقصى ما يمكنك إنفاقه على جذب عميل جديد دون خسارة في الطلب الأول. إذا كتبت تكلفة التسويق في الحقول، فقد خُصمت من هذا الربح، فلا تحسبها مرتين. جرّب المبلغ في <a href="{{ route('tools.simulator') }}">محاكي الحملة</a> قبل الإنفاق.</p></div>
         @elseif($isPricing)
         <div class="side-box"><h3>{{ $tool->slug === 'freelance-rate' ? 'تبيع منتجات أيضاً؟' : 'لا تعرف تكلفة الطلب؟' }}</h3><p class="small muted" style="margin:0">اجمعها وحدد سعرك في <a href="{{ route('tools.calculator', 'product-price') }}">حاسبة تسعير المنتجات</a>.</p></div>
@@ -45,15 +46,16 @@
 </div></section>
 @if($tool->slug === 'product-price')
 @include('partials.pricing-faq')
-<x-athar.service-offer slug="pricing-profit-kit" lead="عندك أكثر من منتج؟" />
+<x-athar.service-offer slug="pricing-profit-kit" lead="تريد ملف إكسل يشمل حركة النقد؟" />
 @elseif($isPricing)
-<x-athar.service-offer :slug="$tool->slug === 'freelance-rate' ? 'freelancer-client-kit' : 'pricing-profit-kit'" :lead="$tool->slug === 'freelance-rate' ? 'حددت سعرك. كيف تعرضه على العميل؟' : 'عندك أكثر من منتج؟'" />
+<x-athar.service-offer :slug="$tool->slug === 'freelance-rate' ? 'freelancer-client-kit' : 'pricing-profit-kit'" :lead="$tool->slug === 'freelance-rate' ? 'حددت سعرك. كيف تعرضه على العميل؟' : 'تريد ملف إكسل يشمل حركة النقد؟'" />
 @else
 <x-athar.service-offer :slug="$tool->slug === 'conversion-sample' ? 'sales-page-review' : 'pricing-review'" lead="تريد أن نحسبها لك على منتجاتك؟" />
 @endif
 @endsection
 @push('scripts')
 @include('partials.asset-actions-script')
+@includeWhen($tool->slug === 'product-price', 'partials.product-price-script')
 <script nonce="{{ $cspNonce }}">
 (function(){
   var root=document.getElementById('calc'),slug=root.dataset.calc,inputs={};
@@ -67,23 +69,17 @@
     'roas':function(){var rev=val('revenue'),s=val('spend'),m=val('margin')/100,roas=s>0?rev/s:null,be=m>0?1/m:null;var v=roas===null||be===null?'':(roas>=be*1.3?'الإعلانات مربحة بعد التكلفة.':(roas>=be?'على نقطة التعادل تقريباً: أي ارتفاع في التكلفة يحوّلها إلى خسارة.':'الإعلانات تخسر: كل ريال إعلان يعيد أقل من تكلفته بعد هامش الربح.'));return {h:roas===null?'—':fmt(roas,2)+'×',rows:[['الإيراد',fmt(rev)+' ريال'],['الإنفاق',fmt(s)+' ريال'],['ROAS',roas===null?'—':fmt(roas,2)+'×'],['نقطة التعادل',be===null?'—':fmt(be,2)+'× (1 ÷ الهامش)']],m:roas===null?'أدخل إنفاقاً أكبر من صفر.':'كل ريال إعلان أعاد '+fmt(roas,2)+' ريالاً إيراداً. '+v}},
     'conversion-sample':function(){var vis=val('visitors'),con=val('conversions'),lift=val('lift')/100,rate=vis>0?con/vis:null,n=null;if(rate!==null&&rate>0&&rate<1&&lift>0){var d=rate*lift;n=Math.ceil(16*rate*(1-rate)/(d*d))}return {h:rate===null?'—':fmt(rate*100,2)+'٪',rows:[['الزيارات',fmt(vis)],['التحويلات',fmt(con)],['معدل التحويل',rate===null?'—':fmt(rate*100,2)+'٪'],['العينة لكل نسخة',n===null?'—':fmt(n)+' زيارة']],m:rate===null?'أدخل زيارات أكبر من صفر.':'من كل 100 زائر يتحوّل '+fmt(rate*100,1)+'. لكشف تحسين نسبي قدره '+Math.round(lift*100)+'٪ تحتاج '+(n===null?'—':fmt(n))+' زيارة لكل نسخة قبل أن تحكم؛ قبل ذلك الفرق ضجيج.'}}
   };
-  calc['product-price']=function(){
-    var pos=function(k){return Math.max(0,val(k))},c=pos('cost')+pos('packaging')+pos('shipping')+pos('marketing')+pos('returns')+pos('other'),f=pos('fees')/100,m=pos('margin')/100,p=pos('price');
-    var up=function(n){return Math.ceil(Number((n*100).toFixed(6)))/100};
-    var be=c>0&&f<1?up(c/(1-f)):null,t=c>0&&f+m<1?up(c/(1-f-m)):null,g=c>0&&p>0?Math.round((p*(1-f)-c)*100)/100:null;
-    var msg=c<=0?'أدخل تكلفة المنتج أولاً.':t===null?'مجموع الرسوم والهامش يبلغ 100٪ أو أكثر، ولا يوجد سعر يحقق ذلك. خفّض أحدهما.':g===null?'هذا السعر يغطي التكلفة والرسوم ويترك لك الهامش الذي طلبته.':g<0?'تخسر '+fmt(-g,2)+' في كل طلب بسعرك الحالي.':p>=t?'سعرك الحالي يحقق هدفك، ويترك لك '+fmt(g,2)+' من كل طلب.':'سعرك الحالي يترك لك '+fmt(g,2)+' من كل طلب، وهو أقل من هدفك.';
-    return {h:t===null?'—':fmt(t,2),rows:[['تكاليف الطلب قبل رسوم الدفع',fmt(c,2)],['أقل سعر يغطي هذه التكاليف',be===null?'—':fmt(be,2)],['ربح الطلب بسعرك الحالي',g===null?'— (أدخل سعرك)':fmt(g,2)],['هامشك الحالي',g===null?'—':fmt(g/p*100,1)+'٪']],m:msg};
-  };
+  calc['product-price']=function(){return window.atharProductPrice(function(k){return inputs[k]&&inputs[k].value})};
   var up=function(n){return Math.ceil(Number((n*100).toFixed(6)))/100},pos=function(k){return Math.max(0,val(k))},r2=function(n){return (n<0?-1:1)*Math.round(Number((Math.abs(n)*100).toFixed(6)))/100},whole=function(n){return Math.ceil(Number(n.toFixed(6)))};
   calc['discount-impact']=function(){
     var p=pos('price'),c=pos('cost'),f=pos('fees')/100,d=pos('discount')/100,o=pos('orders'),ok=p>0&&c>0&&f<1&&d<1,np=ok?p*(1-d):null,b=ok?r2(p*(1-f)-c):null,a=ok?r2(np*(1-f)-c):null,cmp=ok&&b>0&&a>0,need=cmp&&o>0?whole(o*b/a):null,x=cmp?(b/a-1)*100:null;
-    var msg=!ok?'أدخل السعر والتكلفة، ونسبة خصم ورسوم أقل من 100٪.':b<=0?'سعرك قبل الخصم لا يترك ربحاً. راجع السعر أو التكلفة قبل أي عرض.':a<=0?'هذا الخصم يأخذ كل ربح الطلب. زيادة المبيعات لن تعوضه، فاختر خصماً أصغر.':x<0.05?'لا يغيّر هذا الخصم ربح الطلب.':'لتجمع الربح نفسه تحتاج إلى طلبات أكثر بنحو '+fmt(x,1)+'٪. هل تتوقع هذه الزيادة فعلاً؟';
-    return {h:a===null?'—':fmt(a,2),rows:[['السعر بعد الخصم',np===null?'—':fmt(r2(np),2)],['ربح الطلب قبل الخصم',b===null?'—':fmt(b,2)],['نقص ربح الطلب',ok&&b>0?fmt((b-a)/b*100,1)+'٪':'—'],['الطلبات اللازمة للربح نفسه',need===null?'—':fmt(need)]],m:msg};
+    var msg=!ok?'أدخل السعر والتكلفة، ونسبة خصم ورسوم أقل من 100٪.':b<=0?'سعرك قبل الخصم لا يترك ربحاً. راجع السعر أو التكلفة قبل أي عرض.':a<=0?'هذا الخصم يأخذ كل المتبقي من الطلب. زيادة المبيعات لن تعوضه، فاختر خصماً أصغر.':x<0.05?'لا يغيّر هذا الخصم المتبقي من الطلب.':'لتجمع المبلغ نفسه تحتاج إلى طلبات أكثر بنحو '+fmt(x,1)+'٪'+(need===null?'':'، أي '+fmt(need-o)+' طلباً إضافياً بعد التقريب إلى طلبات كاملة')+'. هل تتوقع هذه الزيادة فعلاً؟';
+    return {h:a===null?'—':fmt(a,2),rows:[['السعر بعد الخصم',np===null?'—':fmt(r2(np),2)],['المتبقي من الطلب قبل الخصم',b===null?'—':fmt(b,2)],['نقص المتبقي من الطلب',ok&&b>0?fmt((b-a)/b*100,1)+'٪':'—'],['الطلبات اللازمة لتعويض الخصم',need===null?'—':fmt(need)]],m:msg};
   };
   calc['monthly-break-even']=function(){
     var x=pos('fixed'),g=pos('goal'),p=pos('price'),c=pos('cost'),f=pos('fees')/100,ok=p>0&&c>0&&x+g>0,u=ok?r2(p*(1-f)-c):null,n=u>0?whole((x+g)/u):null,left=n===null?null:r2(n*u-x);
     var msg=!ok?'أدخل مصاريفك الشهرية وسعر الطلب وتكلفته.':n===null?'كل طلب لا يترك ربحاً، فلا يوجد عدد طلبات يغطي مصاريفك. ارفع السعر أو خفّض التكلفة أولاً.':'عند '+fmt(n)+' طلب في الشهر تغطي مصاريفك ويبقى لك '+fmt(left,2)+'. قارن العدد بمبيعاتك الحالية.';
-    return {h:n===null?'—':fmt(n),rows:[['ربح الطلب الواحد',u===null?'—':fmt(u,2)],['المبيعات المطلوبة في الشهر',n===null?'—':fmt(n*p,2)],['متوسط الطلبات في اليوم',n===null?'—':fmt(n/30,1)],['يبقى لك بعد المصاريف',left===null?'—':fmt(left,2)]],m:msg};
+    return {h:n===null?'—':fmt(n),rows:[['المتبقي من الطلب الواحد',u===null?'—':fmt(u,2)],['المبيعات المطلوبة في الشهر',n===null?'—':fmt(n*p,2)],['متوسط الطلبات في اليوم',n===null?'—':fmt(n/30,1)],['يبقى لك بعد المصاريف',left===null?'—':fmt(left,2)]],m:msg};
   };
   calc['freelance-rate']=function(){
     var need=pos('income')+pos('expenses'),h=pos('hours'),f=pos('fees')/100,t=pos('project_hours')*(1+pos('revisions')/100),hr=need>0&&h>0&&f<1?need/(1-f)/h:null,p=hr!==null&&t>0?up(hr*t):null;
@@ -91,7 +87,7 @@
     return {h:hr===null?'—':fmt(up(hr),2),rows:[['المطلوب شهرياً بعد الرسوم',fmt(need,2)],['المطلوب شهرياً قبل الرسوم',hr===null?'—':fmt(up(need/(1-f)),2)],['ساعات المشروع مع التعديلات',fmt(t,1)],['أقل سعر للمشروع',p===null?'—':fmt(p,2)]],m:msg};
   };
   function query(){var q=new URLSearchParams();Object.keys(inputs).forEach(function(k){q.set(k,inputs[k].value)});return location.pathname+'?'+q.toString()}
-  var share=document.getElementById('calc-share');if(share){share.hidden=false;share.addEventListener('click',function(){var url=location.origin+query();if(navigator.share){navigator.share({title:document.querySelector('h1').textContent,url:url}).catch(function(){});return}(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(function(){share.textContent='✓ نُسخ الرابط'},function(){window.prompt('انسخ الرابط',url)}).then(function(){setTimeout(function(){share.textContent='شارك النتيجة'},1500)})})}
+  [['calc-share',function(){return location.origin+location.pathname}],['calc-share-numbers',function(){return location.origin+query()}]].forEach(function(pair){var b=document.getElementById(pair[0]);if(!b)return;var text=b.textContent;b.hidden=false;b.addEventListener('click',function(){var url=pair[1]();if(navigator.share){navigator.share({title:document.querySelector('h1').textContent,url:url}).catch(function(){});return}(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(function(){b.textContent='✓ نُسخ الرابط'},function(){window.prompt('انسخ الرابط',url)}).then(function(){setTimeout(function(){b.textContent=text},1500)})})});
   function render(){var fn=calc[slug];if(!fn)return;var r=fn();var h=root.querySelector('[data-headline]');h.textContent=r.h;var tb=root.querySelector('[data-rows]');tb.innerHTML='';r.rows.forEach(function(row){var tr=document.createElement('tr'),th=document.createElement('th'),td=document.createElement('td');th.scope='row';th.textContent=row[0];td.textContent=row[1];tr.appendChild(th);tr.appendChild(td);tb.appendChild(tr)});root.querySelector('[data-meaning]').textContent=r.m;
     var copy=document.getElementById('calc-copy');copy.value=root.querySelector('.kicker').textContent+': '+r.h+'\n'+r.rows.map(function(x){return x[0]+': '+x[1]}).join('\n')+'\n'+r.m}
   Object.keys(inputs).forEach(function(k){inputs[k].addEventListener('input',render)});

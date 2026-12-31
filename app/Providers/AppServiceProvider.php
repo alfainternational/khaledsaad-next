@@ -2,10 +2,14 @@
 
 namespace App\Providers;
 
+use App\Domain\Lab\Services\PricingSheet;
+use App\Models\User;
 use App\Support\Viewer;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -26,6 +30,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Products a visitor priced before signing in follow them into the account.
+        Event::listen(function (Login $login) {
+            if ($login->user instanceof User && request()->hasSession()) {
+                $this->app->make(PricingSheet::class)->moveToAccount($login->user, request()->session());
+            }
+        });
         Paginator::defaultView('vendor.pagination.athar');
         Paginator::defaultSimpleView('vendor.pagination.athar');
         $this->app->singleton(Viewer::class);
