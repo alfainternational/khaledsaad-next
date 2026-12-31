@@ -1,0 +1,12 @@
+/* Scoped interactions for the approved Atlas layout. No global animations or scroll hijacking. */
+:root{--athar-motion-fast:140ms;--athar-motion-normal:300ms;--athar-motion-ease:cubic-bezier(.2,.7,.2,1)}
+.home-body :is(.entry,.tool-tile,.template-tile,.program,.offer-tile),.gmap :is(.gmap-goal,.gmap-label,.gmap-btn,.gmap-center){transition:transform var(--athar-motion-fast) var(--athar-motion-ease),border-color var(--athar-motion-fast) var(--athar-motion-ease),background-color var(--athar-motion-fast) var(--athar-motion-ease),box-shadow var(--athar-motion-fast) var(--athar-motion-ease),opacity var(--athar-motion-normal) var(--athar-motion-ease)}
+.home-body :is(.entry,.tool-tile,.template-tile,.program,.offer-tile):focus-visible,.gmap :is(button,a):focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.home-body :is(.entry,.tool-tile,.template-tile,.program,.offer-tile):active{transform:scale(.99)}
+.gmap :is(.gmap-btn,.gmap-center):active{filter:brightness(.93)}
+.gmap .gmap-progress b{font-variant-numeric:tabular-nums}
+.home-body .polish-inline-icon{display:inline-flex;vertical-align:middle;margin-inline-end:5px;color:var(--c,var(--orange))}
+.home-body .polish-inline-icon svg{width:17px;height:17px;stroke-width:1.7}
+.home-body .chips button{min-height:42px}
+@media(max-width:900px){.home-body .chips button,.home-body .home-more{min-height:44px}.home-quick a{min-height:40px}}
+@media(prefers-reduced-motion:reduce){.home-body *,.gmap *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

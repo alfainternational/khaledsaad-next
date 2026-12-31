@@ -4,6 +4,10 @@
 @push('structured-data')
 <script type="application/ld+json" nonce="{{ $cspNonce }}">{!! json_encode([['@'.'context' => 'https://schema.org', '@type' => 'Organization', 'name' => 'أثر', 'url' => url('/'), 'logo' => asset('images/logo.png'), 'sameAs' => array_values(config('platform.social'))], ['@'.'context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 'أثر', 'url' => url('/'), 'potentialAction' => ['@type' => 'SearchAction', 'target' => route('search').'?q={search_term_string}', 'query-input' => 'required name=search_term_string']]], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
 @endpush
+@push('head')
+<link rel="stylesheet" href="{{ asset('css/athar-polish.css') }}?v={{ filemtime(public_path('css/athar-polish.css')) }}">
+<script nonce="{{ $cspNonce }}" src="{{ asset('js/vendor/gsap.min.js') }}" defer></script>
+@endpush
 @section('content')
 @php($problems = \App\Domain\Assessment\Services\Catalog::PROBLEMS)
 @php($budgets = \App\Domain\Assessment\Services\Catalog::BUDGETS)
@@ -13,10 +17,10 @@
 <section class="home-section" aria-labelledby="entry-title">
     <div class="home-heading"><div><span class="home-kicker">من أين تبدأ؟</span><h2 id="entry-title">لكل مرحلة، خطوة واضحة.</h2></div><p>ابدأ من الخريطة أو اختصر الطريق إلى ما تحتاجه اليوم.</p></div>
     <div class="entry-grid">
-        <a class="entry" data-tone="pricing" href="#toolbox"><span class="art"><x-athar.art kind="tools" /></span><b>أريد أن أنجزها بنفسي</b><small>{{ $tools->count() }} أداة عملية</small></a>
-        @if($products->isNotEmpty())<a class="entry" data-tone="operations" href="#offers"><span class="art"><x-athar.art kind="service" /></span><b>أحتاج مساعدة جاهزة</b><small>{{ $products->where('type', 'service')->count() }} خدمات و{{ $products->where('type', 'pack')->count() }} حزم رقمية</small></a>@endif
-        <a class="entry" data-tone="marketing" href="#learning"><span class="art"><x-athar.art kind="learn" /></span><b>أريد تطوير مهاراتي</b><small>{{ $courses->count() }} مساراً للتعلّم</small></a>
-        <a class="entry" data-tone="customer" href="#templates"><span class="art"><x-athar.art kind="resources" /></span><b>أريد قالباً أبدأ به</b><small>{{ $counts['templates'] }} قالباً قابلاً للتنزيل</small></a>
+        <a class="entry" data-tone="pricing" href="#toolbox"><span class="art"><x-athar.art kind="tools" /></span><b><span class="polish-inline-icon">@include('partials.atlas-icon',['icon'=>'calculator'])</span>أريد أن أنجزها بنفسي</b><small>{{ $tools->count() }} أداة عملية</small></a>
+        @if($products->isNotEmpty())<a class="entry" data-tone="operations" href="#offers"><span class="art"><x-athar.art kind="service" /></span><b><span class="polish-inline-icon">@include('partials.atlas-icon',['icon'=>'package'])</span>أحتاج مساعدة جاهزة</b><small>{{ $products->where('type', 'service')->count() }} خدمات و{{ $products->where('type', 'pack')->count() }} حزم رقمية</small></a>@endif
+        <a class="entry" data-tone="marketing" href="#learning"><span class="art"><x-athar.art kind="learn" /></span><b><span class="polish-inline-icon">@include('partials.atlas-icon',['icon'=>'book-open'])</span>أريد تطوير مهاراتي</b><small>{{ $courses->count() }} مساراً للتعلّم</small></a>
+        <a class="entry" data-tone="customer" href="#templates"><span class="art"><x-athar.art kind="resources" /></span><b><span class="polish-inline-icon">@include('partials.atlas-icon',['icon'=>'files'])</span>أريد قالباً أبدأ به</b><small>{{ $counts['templates'] }} قالباً قابلاً للتنزيل</small></a>
     </div>
     <div class="home-try" id="first-step-section">
     @if($continue)
@@ -125,7 +129,7 @@
 <section class="weekly-band" id="weekly-home" aria-labelledby="weekly-title">
     <span class="art"><x-athar.art kind="weekly" /></span>
     <div><span class="home-kicker">أثر الأسبوعي</span><h2 id="weekly-title">خطوة واحدة. كل أسبوع.</h2><p>اختر ما يهم مشروعك: التسعير، التسويق، تجربة العميل أو الأتمتة. مهمة وأداة وقراءة مفيدة في كل رسالة.</p><a class="btn" href="{{ route('weekly.show') }}">اختر اهتماماتك وشاهد الرسائل</a></div>
-    <aside><small>مثال من النشرة</small><b>كم طلباً تحتاج لتغطية مصاريف متجرك؟</b><p>مهمة: قارن عدد طلبات الشهر الماضي بنقطة التعادل.</p><a href="{{ route('tools.pricing') }}">افتح قائمة التسعير</a></aside>
+    <aside><small>مثال من النشرة</small><b>كم طلباً تحتاج لتغطية مصاريف متجرك؟</b><p>مهمة: قارن عدد طلبات الشهر الماضي بنقطة التعادل.</p><a href="{{ route('tools.calculator','monthly-break-even') }}">حاسبة التعادل الشهري</a></aside>
 </section>
 </div>
 @endsection
@@ -155,3 +159,4 @@
 })();
 </script>
 @endpush
+
