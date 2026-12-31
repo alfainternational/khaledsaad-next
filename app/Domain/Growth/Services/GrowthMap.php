@@ -28,7 +28,7 @@ class GrowthMap
             'audience' => ['حدّد عميلك', 'من أول شخص أبيع له؟', ['tool:customer-persona', 'tool:market-panel', 'article:how-to-choose-your-first-customer-segment', 'course:audience-and-personas']],
             'message' => ['اكتب رسالتك', 'لماذا يشتري مني أنا؟', ['tool:value-proposition', 'tool:headlines-cta', 'article:how-to-write-a-value-proposition-customers-believe', 'course:offer-value-positioning']],
             'content' => ['خطّط محتواك', 'ماذا أنشر هذا الأسبوع؟', ['tool:content-calendar', 'tool:content-angle-generator', 'tool:visual-studio', 'article:content-calendar-you-actually-stick-to', 'course:social-media']],
-            'ads' => ['أعلن بحساب', 'هل يعيد الإعلان ثمنه؟', ['tool:roas', 'tool:ad-campaign-simulator', 'tool:campaign-brief-builder', 'article:before-scaling-ad-budget', 'course:paid-ads']],
+            'ads' => ['احسب جدوى إعلاناتك', 'هل يعيد الإعلان ثمنه؟', ['tool:roas', 'tool:ad-campaign-simulator', 'tool:campaign-brief-builder', 'article:before-scaling-ad-budget', 'course:paid-ads']],
             'search' => ['اظهر في البحث', 'عمّ يبحث عميلي؟', ['tool:keyword-planner', 'course:seo-content-marketing']],
         ]],
         'customer' => ['تجربة العميل', 'من أول زيارة إلى الطلب الثاني.', [
@@ -39,11 +39,11 @@ class GrowthMap
         ]],
         'operations' => ['التشغيل والأتمتة', 'وقت أقل في التكرار، وأرقام تعرف مصدرها.', [
             'tracking' => ['تتبّع مصدر عملائك', 'من أين جاء هذا الطلب؟', ['tool:utm-builder', 'article:utm-links-what-to-tag-and-how-to-read-them', 'course:measurement-analytics-cro']],
-            'assistant' => ['شغّل الذكاء الاصطناعي', 'ماذا أكتب له ليفيدني؟', ['tool:prompt-builder', 'article:ai-writing-without-sounding-like-everyone-else', 'course:ai-in-marketing']],
+            'assistant' => ['استخدم الذكاء الاصطناعي في عملك', 'ماذا أكتب له ليفيدني؟', ['tool:prompt-builder', 'article:ai-writing-without-sounding-like-everyone-else', 'course:ai-in-marketing']],
             'automation' => ['أتمت مهمة', 'ما المهمة التي تتكرر كل يوم؟', ['course:automation-workflows', 'store:automate-one-task']],
             'identity' => ['وحّد هوية مشروعك', 'هل يتكلم موقعي بصوت واحد؟', ['tool:brand-profile']],
         ]],
-        'learning' => ['التعلّم', 'افهم الأساس، ثم اجمعه في خطة واحدة.', [
+        'learning' => ['ابدأ وتعلّم', 'افهم الأساس، ثم اجمعه في خطة واحدة.', [
             'start' => ['اعرف نقطة بدايتك', 'ما أهم خطوة لمشروعي الآن؟', ['page:assess', 'course:marketing-foundations']],
             'plan' => ['ابنِ خطتك', 'ماذا أفعل في الشهر القادم؟', ['article:four-week-marketing-plan-without-a-team', 'article:digital-marketing-strategy-guide', 'course:integrated-marketing-plan', 'store:marketing-plan-30-days']],
             'write' => ['تعلّم الإقناع', 'كيف أكتب نصاً يُقرأ؟', ['course:content-writing-persuasion']],

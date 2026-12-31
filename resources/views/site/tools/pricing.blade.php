@@ -8,8 +8,9 @@
 <section class="page-hero"><div class="shell">
     <x-athar.breadcrumbs :items="[['المختبر', route('tools.index')], ['قائمة تسعير المنتجات', null]]" />
     <span class="kicker">التسعير · أداة مجانية</span>
-    <h1>أي منتجاتك يربح فعلاً؟</h1>
-    <p class="lead">أضف منتجاتك واحداً بعد الآخر، وقارن ما يبقى لك من كل طلب. بأي عملة، وحتى {{ \App\Domain\Lab\Services\PricingSheet::MAX_PRODUCTS }} منتجاً.</p>
+    <h1>ما الذي يبقى لك من كل منتج؟</h1>
+    <p class="lead">أضف منتجاتك واحداً بعد الآخر، وقارن ما يبقى لك من كل طلب. مجاناً حتى {{ \App\Domain\Lab\Services\PricingSheet::MAX_PRODUCTS }} منتجاً.</p>
+    <p class="small muted">اكتب كل الأسعار بعملة واحدة، فالأداة لا تحوّل العملات. {{ $member ? 'قائمتك محفوظة في حسابك.' : 'القائمة مؤقتة في هذه الزيارة، وتُحفظ إن دخلت حسابك.' }}</p>
 </div></section>
 <section class="section-tight"><div class="shell" id="sheet" aria-live="polite" data-url="{{ route('tools.pricing') }}">
     <x-athar.flash />
@@ -50,14 +51,14 @@
                     <div><dt>سعرك الحالي</dt><dd>{{ $money($row['price']) }}</dd></div>
                     <div><dt>السعر الذي يحقق هدفك</dt><dd>{{ $money($row['target']) }}</dd></div>
                     <div><dt>أقل سعر يغطي التكاليف والرسوم</dt><dd>{{ $money($row['break_even']) }}</dd></div>
-                    <div><dt>تكاليف الطلب</dt><dd>{{ $money($row['cost']) }}</dd></div>
+                    <div><dt>تكاليف الطلب قبل رسوم الدفع</dt><dd>{{ $money($row['cost']) }}</dd></div>
                 </dl>
                 @if($discount > 0 && $row['price'] !== null)<p class="small sheet-discount">بعد الخصم: السعر {{ $money($row['discounted']) }}، والمتبقي <b @class(['verdict-text-bad' => $row['discounted_profit'] < 0])>{{ $money($row['discounted_profit']) }}</b></p>@endif
                 <div class="btn-row"><a class="btn btn-text" href="{{ route('tools.pricing', ['edit' => $row['id']]) }}#product-form" data-sheet-link data-focus="#p-name" aria-label="عدّل {{ $row['name'] }}">عدّل</a>
                 <form method="post" action="{{ route('tools.pricing.destroy', $row['id']) }}" data-sheet-form data-confirm="حذف هذا المنتج من القائمة؟">@csrf @method('DELETE')<button class="btn btn-text" type="submit" aria-label="احذف {{ $row['name'] }}">احذف</button></form></div>
             </article>
             @endforeach
-            <div class="btn-row"><a class="btn btn-secondary" href="{{ route('tools.pricing.export') }}">نزّل القائمة لإكسل</a>@if(! $member)<a class="btn btn-primary" href="{{ route('tools.pricing.save') }}">احفظها في حسابك</a>@endif</div>
+            <div class="btn-row"><a class="btn btn-secondary" href="{{ route('tools.pricing.export') }}">{{ $discount > 0 ? 'نزّل القائمة مع الخصم لإكسل' : 'نزّل القائمة لإكسل' }}</a>@if(! $member)<a class="btn btn-primary" href="{{ route('tools.pricing.save') }}">احفظها في حسابك</a>@endif</div>
             <p class="small muted" style="margin:0">{{ $member ? 'القائمة محفوظة في حسابك ولا يراها غيرك من العملاء.' : 'القائمة مؤقتة في هذه الزيارة. احفظها في حساب مجاني لتجدها لاحقاً.' }} الأرقام قبل المصاريف الشهرية والضرائب.</p>
             @endif
         </div>
@@ -73,12 +74,14 @@
   function live(){var f=document.getElementById('product-form'),box=f&&f.querySelector('[data-live]');if(!box)return;var r=window.atharProductPrice(function(k){return f.elements[k]&&f.elements[k].value});box.hidden=['cost','packaging','shipping','marketing','returns','other'].every(function(k){return !(parseFloat(f.elements[k].value)>0)});box.querySelector('[data-live-price]').textContent=r.h;box.querySelector('[data-live-text]').textContent=r.m}
   function ready(){sheet.querySelectorAll('[data-no-js]').forEach(function(b){b.hidden=true});live()}
   // The server draws every result; the page only swaps the part that changed.
-  function load(url,options,focus){var mine=++turn;sheet.setAttribute('aria-busy','true');return fetch(url,Object.assign({credentials:'same-origin'},options)).then(function(r){if(!r.ok)throw r;return r.text().then(function(html){if(mine!==turn)return;var fresh=new DOMParser().parseFromString(html,'text/html').getElementById('sheet');if(!fresh)throw r;sheet.innerHTML=fresh.innerHTML;history.replaceState(null,'',r.url.split('#')[0]);ready();var t=focus&&sheet.querySelector(focus);if(t){t.focus();t.scrollIntoView({block:'center'})}})}).finally(function(){if(mine===turn)sheet.removeAttribute('aria-busy')})}
+  function load(url,options,focus,partOnly){var mine=++turn;sheet.setAttribute('aria-busy','true');return fetch(url,Object.assign({credentials:'same-origin'},options)).then(function(r){if(!r.ok)throw r;return r.text().then(function(html){if(mine!==turn)return;var fresh=new DOMParser().parseFromString(html,'text/html').getElementById('sheet');if(!fresh)throw r;var now=document.getElementById('product-form'),part=fresh.querySelector('#products');
+    // Comparing or deleting must not wipe a product that is still being typed.
+    if(partOnly&&part&&now&&!now.querySelector('[type=submit]').disabled)document.getElementById('products').innerHTML=part.innerHTML;else sheet.innerHTML=fresh.innerHTML;history.replaceState(null,'',r.url.split('#')[0]);ready();var t=focus&&sheet.querySelector(focus);if(t){t.focus();t.scrollIntoView({block:'center'})}})}).finally(function(){if(mine===turn)sheet.removeAttribute('aria-busy')})}
   document.addEventListener('submit',function(e){var f=e.target;if(!sheet.contains(f)||!(f.matches('[data-sheet-form]')||f.matches('[data-sheet-controls]')))return;
     if(f.dataset.confirm&&!window.confirm(f.dataset.confirm)){e.preventDefault();return}
     e.preventDefault();if(f.matches('[data-sheet-controls]')){controls(f);return}
-    var b=f.querySelector('[type=submit]');b.disabled=true;load(f.action,{method:'POST',body:new FormData(f)},f.id==='product-form'?'#p-name':null).catch(function(){b.disabled=false;f.submit()})});
-  function controls(f){var at=document.activeElement&&document.activeElement.id;load(sheet.dataset.url+'?'+new URLSearchParams(new FormData(f)).toString(),{},null).then(function(){var el=at&&document.getElementById(at);if(el)el.focus()}).catch(function(){})}
+    var b=f.querySelector('[type=submit]');b.disabled=true;load(f.action,{method:'POST',body:new FormData(f)},f.id==='product-form'?'#p-name':null,f.id!=='product-form'&&f.action!==document.getElementById('product-form').action).catch(function(){b.disabled=false;f.submit()})});
+  function controls(f){var at=document.activeElement&&document.activeElement.id;load(sheet.dataset.url+'?'+new URLSearchParams(new FormData(f)).toString(),{},null,true).then(function(){var el=at&&document.getElementById(at);if(el)el.focus()}).catch(function(){})}
   sheet.addEventListener('click',function(e){var a=e.target.closest('[data-sheet-link]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();load(a.href,{},a.dataset.focus).catch(function(){location.href=a.href})});
   sheet.addEventListener('input',function(e){if(e.target.closest('#product-form'))live();if(e.target.id==='s-discount')sheet.querySelector('[data-discount-out]').textContent=e.target.value});
   sheet.addEventListener('change',function(e){var f=e.target.closest('[data-sheet-controls]');if(f){clearTimeout(timer);timer=setTimeout(function(){controls(f)},120)}});

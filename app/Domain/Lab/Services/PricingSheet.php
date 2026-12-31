@@ -140,15 +140,16 @@ class PricingSheet
     }
 
     /** Excel opens this directly: BOM for Arabic, and no cell may start a formula. */
-    public static function csv(Collection $rows): string
+    public static function csv(Collection $rows, float $discount = 0): string
     {
         $handle = fopen('php://temp', 'r+');
         fwrite($handle, "\u{FEFF}");
-        fputcsv($handle, ['المنتج', 'تكاليف الطلب', 'الرسوم %', 'الهامش المطلوب %', 'أقل سعر يغطي التكاليف والرسوم', 'السعر الذي يحقق هامشك', 'سعرك الحالي', 'المتبقي من الطلب', 'هامشك الحالي %', 'الحالة'], escape: '');
+        $trial = rtrim(rtrim(number_format($discount, 1, '.', ''), '0'), '.');
+        fputcsv($handle, ['المنتج', 'تكاليف الطلب قبل رسوم الدفع', 'الرسوم %', 'الهامش المطلوب %', 'أقل سعر يغطي التكاليف والرسوم', 'السعر الذي يحقق هامشك', 'سعرك الحالي', 'المتبقي من الطلب', 'هامشك الحالي %', 'الحالة', ...($discount > 0 ? ["السعر بعد خصم {$trial}%", 'المتبقي بعد الخصم'] : [])], escape: '');
         $number = fn (?float $n, int $d = 2) => $n === null ? '' : number_format($n, $d, '.', '');
         foreach ($rows as $r) {
             $name = preg_match('/^[\s]*[=+\-@]|^[\t\r]/u', $r['name']) ? "'".$r['name'] : $r['name'];
-            fputcsv($handle, [$name, $number($r['cost']), $number($r['fees']), $number($r['goal']), $number($r['break_even']), $number($r['target']), $number($r['price']), $number($r['profit']), $number($r['margin'], 1), self::STATUSES[$r['status']][0]], escape: '');
+            fputcsv($handle, [$name, $number($r['cost']), $number($r['fees']), $number($r['goal']), $number($r['break_even']), $number($r['target']), $number($r['price']), $number($r['profit']), $number($r['margin'], 1), self::STATUSES[$r['status']][0], ...($discount > 0 ? [$number($r['discounted']), $number($r['discounted_profit'])] : [])], escape: '');
         }
         rewind($handle);
 

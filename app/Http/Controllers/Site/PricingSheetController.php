@@ -71,9 +71,12 @@ class PricingSheetController extends Controller
 
     public function export(Request $request): Response
     {
-        $rows = $this->sheet->analyse($this->sheet->products($request->user(), $request->session()));
+        // The file is what the customer is looking at: same order, same trial discount.
+        $view = (array) $request->session()->get('pricing.view', []);
+        $discount = (float) ($view['discount'] ?? 0);
+        $rows = $this->sheet->analyse($this->sheet->products($request->user(), $request->session()), $discount, $view['sort'] ?? 'status');
 
-        return response(PricingSheet::csv($rows), 200, [
+        return response(PricingSheet::csv($rows, $discount), 200, [
             'Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="athar-pricing.csv"', 'Cache-Control' => 'no-store, private',
         ]);
     }

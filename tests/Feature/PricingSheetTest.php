@@ -89,6 +89,11 @@ class PricingSheetTest extends TestCase
         $this->post('/tools/pricing', ['name' => '=1+1'] + self::CANDLE);
         $csv = $this->get('/tools/pricing/export')->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8')->getContent();
         $this->assertStringStartsWith("\u{FEFF}", $csv);
+        $this->assertStringNotContainsString('بعد خصم', $csv);
+        $this->get('/tools/pricing?discount=10')->assertSee('نزّل القائمة مع الخصم');
+        $trial = $this->get('/tools/pricing/export')->getContent();
+        $this->assertStringContainsString('السعر بعد خصم 10%', $trial);
+        $this->assertStringContainsString('90.00,12.30', $trial);
         $this->assertStringContainsString("'=1+1,75.00,3.00,25.00,77.32,104.17,100.00,22.00,22.0", $csv);
     }
 }

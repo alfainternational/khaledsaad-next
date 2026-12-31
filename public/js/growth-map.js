@@ -64,12 +64,14 @@
         var deg = (i - (n - 1) / 2) * (n > 4 ? 7.6 : 9), foot = point(232, deg), c1 = point(195, 0), c2 = point(190, deg);
         var col = draw('g', { class: 'gmap-col', 'data-goal': goal.key }, g);
         draw('path', { d: 'M' + node + ' C' + c1 + ' ' + c2 + ' ' + foot, class: 'gmap-link' }, col);
-        goal.items.forEach(function (item, j) {
-          var y = CY - 246 - j * 25;
-          draw('rect', { x: CX - 11, y: y - 18, width: 22, height: 18, rx: 4, transform: 'rotate(' + deg + ' ' + CX + ' ' + CY + ')', class: 'gmap-cell', 'data-ref': item.ref }, col);
-        });
         draw('rect', { x: CX - 16, y: CY - 400, width: 32, height: 165, transform: 'rotate(' + deg + ' ' + CX + ' ' + CY + ')', class: 'gmap-hit' }, col);
         draw('title', {}, col).textContent = goal.title;
+        goal.items.forEach(function (item, j) {
+          var y = CY - 246 - j * 25;
+          // مربع: أداة تعمل هنا. دائرة: مادة للقراءة.
+          var cell = draw('rect', { x: CX - (item.inside ? 11 : 9), y: y - 18, width: item.inside ? 22 : 18, height: 18, rx: item.inside ? 4 : 9, transform: 'rotate(' + deg + ' ' + CX + ' ' + CY + ')', class: 'gmap-cell', 'data-ref': item.ref }, col);
+          draw('title', {}, cell).textContent = item.type + ': ' + item.title;
+        });
         col.addEventListener('click', function (e) { if (at.path === p.key || current() === p.key) { e.stopPropagation(); go(p.key, goal.key); } });
       });
       draw('circle', { cx: node[0], cy: node[1], r: 22, class: 'gmap-halo' }, g);
@@ -115,6 +117,7 @@
     var p = at.path ? pathOf(at.path) : null, shown = paths[turn];
     $('[data-title]').textContent = p ? p.title : intro.title;
     $('[data-description]').textContent = p ? p.description : intro.text;
+    $('.gmap-help').hidden = !!p;
     root.style.setProperty('--map-now', color(shown));
     tabs.replaceChildren.apply(tabs, paths.map(function (x) { return el('button', { type: 'button', style: '--dot:' + color(x), 'aria-pressed': String(x === (p || (wheelShown() ? shown : null))), text: x.title, onclick: function () { go(x.key); } }); }));
     goals.hidden = !wheelShown();
