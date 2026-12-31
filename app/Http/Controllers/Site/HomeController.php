@@ -72,7 +72,7 @@ class HomeController extends Controller
 
         return collect([$tile('قائمة تسعير المنتجات', 'التسعير', 'احفظ منتجاتك وقارن أثر الخصم على جميعها.', route('tools.pricing'), 'مجانية', 'خطة مشروعك المجمّعة')])
             ->concat(Tool::query()->where('is_published', true)->where('slug', '!=', 'lesson-lab')->orderBy('position')->get()
-                ->map(fn (Tool $tool) => $tile($tool->name, (string) $tool->category, (string) $tool->description, route('tools.show', $tool), $tool->credit_cost ? 'مجانية · تحسين اختياري' : 'مجانية', collect($tool->feeds_into ?? [])->map(fn ($type) => LabCatalog::label($type))->implode('، ') ?: 'خطة مشروعك المجمّعة')))
+                ->map(fn (Tool $tool) => $tile($tool->name, (string) $tool->category, (string) $tool->description, \App\Support\Markdown::toolUrl($tool), match ($tool->kind) { 'panel' => 'حساب ورصيد', 'reader', 'studio' => 'يتطلب حساباً', default => $tool->credit_cost ? 'مجانية · تحسين اختياري' : 'مجانية' }, collect($tool->feeds_into ?? [])->map(fn ($type) => LabCatalog::label($type))->implode('، ') ?: 'خطة مشروعك المجمّعة')))
             ->sortBy(fn (array $tool) => $tool['category'] === 'التسعير' ? 0 : 1)->values();
     }
 
@@ -111,3 +111,4 @@ class HomeController extends Controller
         ];
     }
 }
+
