@@ -1,5 +1,5 @@
 @php($totals = collect($map)->flatMap(fn ($path) => collect($path['goals'])->flatMap(fn ($goal) => $goal['items']))->unique('ref'))
-<section class="gmap" id="map" aria-label="خريطة النمو" data-marks="{{ json_encode($marks) }}" @if($viewer->isMember()) data-save="{{ route('map.mark') }}" data-token="{{ csrf_token() }}" @endif data-search="{{ route('search') }}">
+<section class="gmap atlas-map" id="map" aria-label="خريطة النمو" data-marks="{{ json_encode($marks) }}" @if($viewer->isMember()) data-save="{{ route('map.mark') }}" data-token="{{ csrf_token() }}" @endif data-search="{{ route('search') }}">
     <script type="application/json" id="gmap-data" nonce="{{ $cspNonce }}">{!! json_encode($map, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
     <div class="gmap-stage">
         <div class="gmap-bar">
@@ -9,13 +9,13 @@
             <button class="gmap-btn" type="button" data-find hidden>ابحث <kbd>F</kbd></button>
         </div>
         <header class="gmap-head">
-            <h1 data-title>أين يحتاج مشروعك إلى أثر؟</h1>
-            <p data-description>اختر ما يشغلك، وجرّب أداة تحلّه هنا مباشرة، ثم علّم ما أنجزته. بلا تسجيل.</p>
+            <h1 data-title>مشروعك، خطوة بخطوة.</h1>
+            <p data-description>أدوات وخدمات ومعرفة عملية تساعدك على بناء مشروعك وتسويقه وتطويره.</p>
             <a class="gmap-help" href="{{ route('assess.start') }}">لا تعرف من أين تبدأ؟ شخّص مشروعك</a>
         </header>
         <div class="gmap-tabs" role="group" aria-label="المسارات" hidden></div>
         <div class="gmap-goals" role="group" aria-label="أهداف المسار" hidden></div>
-        <div class="gmap-wheel" hidden><svg viewBox="0 0 1200 560" preserveAspectRatio="xMidYMin meet" aria-hidden="true" focusable="false"></svg>
+        <div class="gmap-wheel" hidden><svg viewBox="0 0 1280 600" preserveAspectRatio="xMidYMin meet" role="group" aria-label="مسارات النمو التفاعلية"></svg>
             <button class="gmap-btn gmap-turn is-prev" type="button" data-turn="-1" aria-label="المسار السابق">→</button><button class="gmap-btn gmap-turn is-next" type="button" data-turn="1" aria-label="المسار التالي">←</button>
         </div>
         <div class="gmap-list">
@@ -29,7 +29,9 @@
         </div>
         <p class="gmap-totals"><span class="is-tools"><b>{{ $totals->where('type', 'أداة')->count() }}</b> أداة تعمل هنا</span><span class="is-reads"><b>{{ $totals->whereNotIn('type', ['أداة', 'مدفوع'])->count() }}</b> مقالاً ودرساً وصفحة</span><span><b>{{ collect($map)->sum(fn ($path) => count($path['goals'])) }}</b> هدفاً صغيراً</span></p>
     </div>
-    <aside class="gmap-panel" aria-label="تفاصيل الاختيار" tabindex="-1" hidden></aside>
+    <button type="button" hidden tabindex="-1" aria-label="إغلاق لوحة التفاصيل" class="atlas-backdrop"></button>
+    <aside class="gmap-panel" role="dialog" aria-modal="true" aria-label="تفاصيل الاختيار" tabindex="-1" hidden></aside>
     <dialog class="gmap-find" aria-label="ابحث في الخريطة"><form method="get" action="{{ route('search') }}" role="search"><input class="input" name="q" autocomplete="off" placeholder="خصم، إعلان، سعر…" aria-label="ابحث عن أداة أو هدف"><button class="gmap-btn" type="button" data-close>إغلاق</button></form><div data-results></div><p class="small muted">زر الإدخال يبحث في الموقع كله.</p></dialog>
 </section>
 @push('scripts')<script nonce="{{ $cspNonce }}" src="{{ asset('js/growth-map.js') }}?v={{ filemtime(public_path('js/growth-map.js')) }}" defer></script>@endpush
+
