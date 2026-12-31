@@ -3,7 +3,9 @@
 namespace App\Domain\Store\Models;
 
 use App\Models\User;
+use App\Support\Markdown;
 use App\Support\Sale;
+use App\Support\SiteLocale;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -83,6 +85,14 @@ class StoreProduct extends Model
     public function text(string $field, ?string $locale = null): mixed
     {
         return ($this->translations[$locale ?? app()->getLocale()][$field] ?? null) ?: $this->getAttribute($field);
+    }
+
+    /** نموذج الناتج المعروض قبل الشراء: resources/store-samples/{slug}.{locale}.md */
+    public function sampleHtml(): ?string
+    {
+        $path = resource_path('store-samples/'.basename($this->slug).'.'.(SiteLocale::isEnglish() ? 'en' : 'ar').'.md');
+
+        return is_file($path) ? Markdown::toHtml((string) file_get_contents($path), literalLevels: true) : null;
     }
 
     public function onSale(): bool

@@ -29,7 +29,7 @@
 
 <section class="section section-dark"><div class="shell">
     <div class="section-heading"><x-athar.kicker>How a service works</x-athar.kicker><h2>From order to delivery</h2></div>
-    <ol class="steps"><li><b>1</b><h3>Order</h3><p>Choose a service. The price and delivery time are on its page.</p></li><li><b>2</b><h3>Answer</h3><p>Reply to a few short questions about your business.</p></li><li><b>3</b><h3>We work</h3><p>The delivery time starts once we have your answers.</p></li><li><b>4</b><h3>Receive</h3><p>You get a document you can use straight away.</p></li><li><b>5</b><h3>Revise</h3><p>One round of revisions is included.</p></li></ol>
+    <ol class="steps"><li><b>1</b><h3>See an example</h3><p>Each service page shows a sample result, the price and the delivery time.</p></li><li><b>2</b><h3>Answer, then pay</h3><p>Reply to a few short questions about your business. Payment is the last step.</p></li><li><b>3</b><h3>We work</h3><p>The delivery time starts once we have your answers.</p></li><li><b>4</b><h3>Receive</h3><p>You get a document you can use straight away.</p></li><li><b>5</b><h3>Revise</h3><p>One round of revisions is included.</p></li></ol>
 </div></section>
 
 <section class="section"><div class="shell">

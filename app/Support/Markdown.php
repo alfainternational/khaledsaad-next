@@ -81,7 +81,10 @@ class Markdown
                     $quote[] = trim(ltrim(rtrim($lines[$i]), '>'));
                     $i++;
                 }
-                $html .= '<blockquote><p>'.self::inline(implode(' ', array_filter($quote, fn ($l) => $l !== ''))).'</p></blockquote>';
+                $html .= '<blockquote>'.implode('', array_map(
+                    fn (string $part) => '<p>'.self::inline(trim($part)).'</p>',
+                    array_filter(explode("\n", implode(' ', array_map(fn ($l) => $l === '' ? "\n" : $l, $quote))), fn ($part) => trim($part) !== ''),
+                )).'</blockquote>';
 
                 continue;
             }

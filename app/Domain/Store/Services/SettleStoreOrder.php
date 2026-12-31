@@ -45,7 +45,7 @@ class SettleStoreOrder
                 'provider_capture_id' => $capture['id'],
                 'payload' => ['source' => $source] + $payload,
                 'paid_at' => now(),
-            ]);
+            ] + ($order->isService() && $order->brief ? ServiceBrief::clock($order) : []));
 
             return $order;
         });
@@ -53,11 +53,16 @@ class SettleStoreOrder
         if ($order === null) {
             return false;
         }
+        if ($order->isService() && $order->brief_at) {
+            ServiceBrief::notifyTeam($order);
+        }
         // A mail failure must never undo or hide a purchase that already happened.
         if ($order->user) {
-            rescue(fn () => Mail::to($order->user)->queue($order->isService()
+            rescue(fn () => Mail::to($order->user)->queue($order->isService() && $order->brief_at
+                ? (new StoreServiceNotice(__('بدأنا العمل: :title', ['title' => $order->product_title], $order->locale), __('تأكد الدفع ووصلتنا إجاباتك. موعد التسليم: :date.', ['date' => $order->due_at->format('Y/m/d')], $order->locale), __('تابع طلبك', [], $order->locale), SiteLocale::url($order->locale, '/app/purchases'), $order->public_id))->locale($order->locale)
+                : ($order->isService()
                 ? (new StoreServiceNotice(__('خطوة واحدة لنبدأ: :title', ['title' => $order->product_title], $order->locale), __('تأكد الدفع. أجب عن أسئلة الخدمة في صفحة مشترياتك، ويبدأ حساب موعد التسليم بعدها.', [], $order->locale), __('أجب عن الأسئلة', [], $order->locale), SiteLocale::url($order->locale, '/app/purchases'), $order->public_id))->locale($order->locale)
-                : (new StorePurchaseReady($order))->locale($order->locale)));
+                : (new StorePurchaseReady($order))->locale($order->locale))));
         }
 
         return true;

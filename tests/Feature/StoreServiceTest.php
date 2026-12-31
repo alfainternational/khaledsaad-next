@@ -46,6 +46,49 @@ class StoreServiceTest extends TestCase
         ]);
     }
 
+    public function test_the_buyer_sees_the_questions_and_an_example_then_answers_before_paying(): void
+    {
+        $product = $this->service(['slug' => 'pricing-review']);
+        $this->get('/store/pricing-review')->assertOk()->assertSee('شاهد ما ستستلمه قبل أن تدفع')->assertSee('علبة هدايا')->assertSee('سؤال أول')->assertSee('سؤال ثان')->assertSee('أجب عن الأسئلة ثم ادفع');
+
+        Http::fake(['*/v1/oauth2/token' => Http::response(['access_token' => 't']), '*/v2/checkout/orders' => Http::response(['id' => 'PP-7', 'links' => [['rel' => 'payer-action', 'href' => 'https://www.sandbox.paypal.com/x']]])]);
+        $buyer = User::factory()->create();
+        $this->actingAs($buyer)->get('/app/store/pricing-review/checkout')->assertOk()->assertSee('سؤال أول')->assertSee('احفظ الإجابات وتابع إلى PayPal');
+        $this->post('/app/store/pricing-review/checkout', ['answers' => ['جواب واحد']])->assertSessionHasErrors();
+        $this->assertSame(0, StoreOrder::query()->count());
+        Http::assertNothingSent();
+
+        $this->travelTo('2027-01-04 10:00:00'); // Monday
+        $this->post('/app/store/pricing-review/checkout', ['answers' => ['سر تجاري', 'جواب ثان']])->assertRedirect('https://www.sandbox.paypal.com/x');
+        $order = StoreOrder::query()->sole();
+        $this->assertNull($order->brief_at);
+        $this->get('/app/store/pricing-review/checkout')->assertOk()->assertSee('سر تجاري');
+        $this->actingAs(User::factory()->create())->get('/app/store/pricing-review/checkout')->assertOk()->assertDontSee('سر تجاري');
+
+        app(SettleStoreOrder::class)->paid($order->public_id, 'PP-7', ['id' => 'CAP', 'amount_minor' => 3900, 'currency' => 'USD'], [], 'test');
+        $order->refresh();
+        $this->assertSame('2027-01-11', $order->due_at->toDateString());
+        $this->assertSame('سر تجاري', $order->brief[0]['a']);
+        Mail::assertQueued(StoreServiceNotice::class, fn ($m) => $m->hasTo($buyer->email));
+        Mail::assertQueued(StoreServiceNotice::class, fn ($m) => $m->hasTo(config('platform.support_email')));
+        $this->actingAs($buyer)->get('/app/purchases')->assertOk()->assertSee('قيد التنفيذ')->assertDontSee('أرسل الإجابات');
+    }
+
+    public function test_the_example_is_shown_in_english(): void
+    {
+        $this->service(['slug' => 'pricing-review']);
+        $this->get('/en/store/pricing-review')->assertOk()->assertSee('See what you will receive before you pay')->assertSee('Gift box');
+    }
+
+    public function test_every_product_shows_an_example_in_both_languages(): void
+    {
+        foreach (require database_path('store-catalog.php') as $item) {
+            foreach ($item['slug'] === 'pricing-profit-kit' ? [] : ['ar', 'en'] as $locale) {
+                $this->assertFileExists(resource_path("store-samples/{$item['slug']}.{$locale}.md"));
+            }
+        }
+    }
+
     public function test_a_service_goes_from_payment_to_brief_to_delivery(): void
     {
         $product = $this->service();

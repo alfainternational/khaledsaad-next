@@ -65,13 +65,13 @@ class SaleTest extends TestCase
         $user = User::factory()->create();
         Carbon::setTestNow('2027-01-01T10:00:00+03:00');
         $this->actingAs($user)->get('/app/store/'.$product->slug.'/checkout')->assertOk()->assertSee('4.50 دولار');
-        $this->post('/app/store/'.$product->slug.'/checkout')->assertRedirect('https://www.sandbox.paypal.com/x');
+        $this->post('/app/store/'.$product->slug.'/checkout', ['answers' => array_fill(0, 5, 'جواب')])->assertRedirect('https://www.sandbox.paypal.com/x');
         $this->assertSame(450, (int) StoreOrder::query()->sole()->amount);
         Http::assertSent(fn ($request) => str_ends_with($request->url(), '/v2/checkout/orders') && data_get($request->data(), 'purchase_units.0.amount.value') === '4.50');
 
         // بعد النهاية يُنشأ طلب جديد بالسعر المعتاد ولا يُعاد استخدام طلب العرض.
         Carbon::setTestNow('2027-01-03T12:00:01+03:00');
-        $this->post('/app/store/'.$product->slug.'/checkout')->assertRedirect();
+        $this->post('/app/store/'.$product->slug.'/checkout', ['answers' => array_fill(0, 5, 'جواب')])->assertRedirect();
         $this->assertSame([450, 900], StoreOrder::query()->orderBy('id')->pluck('amount')->map(fn ($a) => (int) $a)->all());
     }
 

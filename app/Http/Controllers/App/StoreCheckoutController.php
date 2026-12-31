@@ -5,6 +5,7 @@ namespace App\Http\Controllers\App;
 use App\Domain\Commerce\Services\PayPalClient;
 use App\Domain\Store\Models\StoreOrder;
 use App\Domain\Store\Models\StoreProduct;
+use App\Domain\Store\Services\ServiceBrief;
 use App\Domain\Store\Services\SettleStoreOrder;
 use App\Domain\Store\Services\StoreFunnel;
 use App\Http\Controllers\Controller;
@@ -34,7 +35,7 @@ class StoreCheckoutController extends Controller
             return $this->full($product);
         }
 
-        return view('site.store.checkout', ['product' => $product->load('files'), 'paymentsEnabled' => $paypal->isConfigured()]);
+        return view('site.store.checkout', ['product' => $product->load('files'), 'paymentsEnabled' => $paypal->isConfigured(), 'answers' => ServiceBrief::draft($request->user()->id, $product)]);
     }
 
     public function store(Request $request, StoreProduct $product, PayPalClient $paypal, StoreFunnel $funnel): RedirectResponse
@@ -50,6 +51,7 @@ class StoreCheckoutController extends Controller
             return back()->withErrors(['payment' => 'الدفع عبر PayPal غير مفعّل حالياً. تواصل مع الدعم.']);
         }
 
+        $brief = $product->isService() ? ServiceBrief::validated($request, $product) : null;
         $isTest = config('services.paypal.mode') !== 'live';
         $funnel->track($request, 'store.checkout', $product);
         $amount = $product->amountDue();
@@ -64,6 +66,10 @@ class StoreCheckoutController extends Controller
                 'type' => $product->type, 'delivery_days' => $product->delivery_days,
                 'source' => StoreFunnel::source($request), 'is_test' => $isTest,
             ]);
+
+        if ($brief) {
+            $order->update(['brief' => $brief]);
+        }
 
         try {
             $created = $paypal->createOrder(
@@ -121,7 +127,7 @@ class StoreCheckoutController extends Controller
         StoreOrder::query()->whereKey($order->id)->where('status', 'pending')->update(['status' => 'cancelled', 'updated_at' => now()]);
 
         return $order->product->isPublished()
-            ? redirect()->route('store.show', $order->product)->with('info', 'أُلغيت عملية الدفع ولم يُخصم شيء.')
+            ? redirect()->route('store.show', $order->product)->with('info', $order->brief ? 'أُلغيت عملية الدفع ولم يُخصم شيء. إجاباتك محفوظة إن أردت الإكمال.' : 'أُلغيت عملية الدفع ولم يُخصم شيء.')
             : redirect()->route('store.index');
     }
 
@@ -135,6 +141,10 @@ class StoreCheckoutController extends Controller
 
     private function paidMessage(StoreOrder $order): string
     {
+        if ($order->isService() && $order->refresh()->brief_at) {
+            return 'تم الدفع ووصلتنا إجاباتك. بدأنا العمل، وموعد التسليم مكتوب أدناه.';
+        }
+
         return $order->isService() ? 'تم الدفع. أجب عن الأسئلة أدناه لنبدأ العمل.' : 'تم الدفع. ملفاتك جاهزة للتنزيل.';
     }
 

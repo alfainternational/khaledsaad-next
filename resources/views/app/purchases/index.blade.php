@@ -15,7 +15,7 @@
                 @if(! $order->brief_at)
                     <form method="post" action="{{ route('app.purchases.brief', $order) }}">@csrf
                         <p class="small muted">{{ __('يبدأ حساب') }} {{ $order->delivery_days }} {{ __('أيام عمل بعد إرسال إجاباتك. لا تكتب كلمات مرور أو بيانات بطاقات.') }}</p>
-                        @foreach(array_values($order->product->text('questions') ?? []) as $i => $question)<div class="field"><label for="a-{{ $order->id }}-{{ $i }}">{{ $question }}</label><textarea class="input" id="a-{{ $order->id }}-{{ $i }}" name="answers[{{ $i }}]" rows="3" maxlength="3000" required>{{ old('answers.'.$i) }}</textarea></div>@endforeach
+                        @include('partials.store-questions', ['product' => $order->product, 'id' => $order->id, 'answers' => []])
                         <button class="btn btn-primary" type="submit">{{ __('أرسل الإجابات') }}</button>
                     </form>
                 @endif

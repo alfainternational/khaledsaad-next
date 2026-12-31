@@ -8,7 +8,7 @@
     <div class="card">
         <h2>{{ $product->text('title') }}</h2>
         <ul class="list">
-            @if($product->isService())<li><span>{{ __('التسليم') }}</span><strong>{{ __('خلال') }} {{ $product->delivery_days }} {{ __('أيام عمل من إجابتك عن الأسئلة') }}</strong></li>
+            @if($product->isService())<li><span>{{ __('التسليم') }}</span><strong>{{ __('خلال') }} {{ $product->delivery_days }} {{ __('أيام عمل من الدفع') }}</strong></li>
             @else<li><span>{{ __('عدد الملفات') }}</span><strong>{{ $product->files->count() }}</strong></li>
             <li><span>{{ __('التسليم') }}</span><strong>{{ __('تنزيل فوري من صفحة مشترياتك') }}</strong></li>@endif
             <li><span>{{ __('الحساب') }}</span><strong dir="ltr">{{ $viewer->user()->email }}</strong></li>
@@ -16,7 +16,13 @@
             @if($product->currency === 'USD' && $local = \App\Support\LocalPrice::label($product->amountDue(), \App\Support\LocalPrice::currency(request())))<li><span>{{ __('المبلغ التقريبي بعملتك') }}</span><strong>{{ $local }}</strong></li>@endif
         </ul>
         @if($paymentsEnabled)
-            <form method="post" action="{{ route('app.store.checkout.store', $product) }}">@csrf<button class="btn btn-primary" type="submit">{{ __('ادفع عبر PayPal') }}</button></form>
+            <form method="post" action="{{ route('app.store.checkout.store', $product) }}">@csrf
+                @if($product->isService())
+                <h2>{{ __('أسئلة الخدمة') }}</h2>
+                <p class="small muted">{{ __('نحفظ إجاباتك قبل الدفع. لا تكتب كلمات مرور أو بيانات بطاقات.') }} <a href="{{ route('store.show', $product) }}#sample">{{ __('شاهد نموذج الناتج') }}</a></p>
+                @include('partials.store-questions')
+                @endif
+                <button class="btn btn-primary" type="submit">{{ $product->isService() ? __('احفظ الإجابات وتابع إلى PayPal') : __('ادفع عبر PayPal') }}</button></form>
             <p class="small muted">{{ __('تُكمل الدفع في صفحة PayPal، ولا تصلنا بيانات بطاقتك. يخضع الشراء لـ') }}<a href="{{ route('terms') }}">{{ __('شروط الاستخدام') }}</a> {{ __('و') }}<a href="{{ route('terms') }}#store-refunds">{{ __('سياسة الاسترداد') }}</a>.</p>
         @else
             <p>{{ __('الدفع الإلكتروني غير مفعّل حالياً.') }}</p>

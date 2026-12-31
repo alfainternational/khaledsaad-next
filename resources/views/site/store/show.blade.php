@@ -11,20 +11,23 @@
 <div class="store-layout">
     <article class="article-body">
         @if($product->text('includes'))<h2>{{ $product->isService() ? __('ما الذي ستستلمه') : __('ماذا تحوي الحزمة') }}</h2><ul>@foreach($product->text('includes') as $line)<li>{{ $line }}</li>@endforeach</ul>@endif
-        @if($product->slug === 'pricing-profit-kit')@include('partials.store-sample-pricing')@endif
+        @if($product->slug === 'pricing-profit-kit')<div id="sample">@include('partials.store-sample-pricing')</div>@endif
+        @include('partials.store-sample')
+        @if($product->isService() && $product->text('questions'))<h2 id="questions">{{ __('الأسئلة التي ستجيب عنها') }}</h2><p>{{ __('هذه كل الأسئلة. تجيب عنها أولاً، ثم تدفع.') }}</p><ol>@foreach($product->text('questions') as $question)<li>{{ $question }}</li>@endforeach</ol>@endif
         {!! \App\Support\Markdown::toHtml($product->text('description'), literalLevels: true) !!}
     </article>
     <aside class="card store-buy" aria-label="{{ __('الشراء') }}">
         <x-athar.price :product="$product" />
         <p class="small muted">{{ __('دفعة واحدة، بلا اشتراك.') }}</p>
-        @if($product->isService())<p><strong>{{ __('التسليم خلال') }} {{ $product->delivery_days }} {{ __('أيام عمل') }}</strong><br><span class="small muted">{{ __('تُحسب بعد أن تجيب عن أسئلة قصيرة.') }}</span></p>@endif
+        @if($product->isService())<p><strong>{{ __('التسليم خلال') }} {{ $product->delivery_days }} {{ __('أيام عمل') }}</strong><br><span class="small muted">{{ __('تُحسب من يوم الدفع.') }}</span></p>@endif
         @if($owned)
             <a class="btn btn-primary" href="{{ route('app.purchases.index') }}">{{ $product->isService() ? __('تابع طلبك') : __('نزّل ملفاتك') }}</a>
             <p class="small muted">{{ $product->isService() ? __('لديك طلب مفتوح لهذه الخدمة.') : __('هذه الحزمة ضمن مشترياتك.') }}</p>
         @elseif(! $hasCapacity)
             <p>{{ __('اكتمل عدد الطلبات التي نستطيع تنفيذها الآن. عُد بعد أيام.') }}</p>
         @elseif($paymentsEnabled)
-            <a class="btn btn-primary" href="{{ route('app.store.checkout', $product) }}">{{ $product->isService() ? __('اطلب الخدمة') : __('اشترِ الحزمة') }}</a>
+            @if($product->sampleHtml() || $product->slug === 'pricing-profit-kit')<a class="btn btn-secondary" href="#sample">{{ __('شاهد النموذج أولاً') }}</a>@endif
+            <a class="btn btn-primary" href="{{ route('app.store.checkout', $product) }}">{{ $product->isService() ? __('أجب عن الأسئلة ثم ادفع') : __('اشترِ الحزمة') }}</a>
             @guest<p class="small muted">{{ __('ستسجّل الدخول أولاً، ليبقى ما تشتريه محفوظاً في حسابك.') }}</p>@endguest
         @else
             <a class="btn btn-primary" href="{{ route('contact', ['product' => $product->slug]) }}">{{ $product->isService() ? __('اطلب الخدمة') : __('اطلب الحزمة') }}</a>

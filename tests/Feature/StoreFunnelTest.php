@@ -91,7 +91,7 @@ class StoreFunnelTest extends TestCase
         Http::fake(['*/v1/oauth2/token' => Http::response(['access_token' => 't']), '*/v2/checkout/orders' => Http::response(['id' => 'PP-1', 'links' => [['rel' => 'payer-action', 'href' => 'https://www.sandbox.paypal.com/x']]])]);
         $product = $this->product();
         $this->actingAs(User::factory()->create())->withHeaders(self::BROWSER)->get('/store?utm_source=linkedin');
-        $this->post('/app/store/'.$product->slug.'/checkout')->assertRedirect('https://www.sandbox.paypal.com/x');
+        $this->post('/app/store/'.$product->slug.'/checkout', ['answers' => array_fill(0, 5, 'جواب')])->assertRedirect('https://www.sandbox.paypal.com/x');
         $order = StoreOrder::query()->sole();
         $this->assertTrue($order->is_test);
         $this->assertSame('linkedin', $order->source);

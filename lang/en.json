@@ -215,5 +215,22 @@
     "خصم :percent% حتى :end": ":percent% off until :end",
     "خدمة مخصصة": "Done for you",
     "ملفات رقمية": "Digital files",
-    "التفاصيل والطلب": "Details and order"
+    "التفاصيل والطلب": "Details and order",
+    "شاهد ما ستستلمه قبل أن تدفع": "See what you will receive before you pay",
+    "اقرأ جزءاً من الملفات قبل أن تدفع": "Read part of the files before you pay",
+    "نموذج مختصر من الناتج، على مشروع افتراضي.": "A shortened example of the result, for a made-up business.",
+    "الأسئلة التي ستجيب عنها": "The questions you will answer",
+    "هذه كل الأسئلة. تجيب عنها أولاً، ثم تدفع.": "These are all the questions. You answer them first, then pay.",
+    "تُحسب من يوم الدفع.": "Counted from the day you pay.",
+    "شاهد النموذج أولاً": "See the example first",
+    "أجب عن الأسئلة ثم ادفع": "Answer the questions, then pay",
+    "أيام عمل من الدفع": "working days of payment",
+    "أسئلة الخدمة": "Service questions",
+    "نحفظ إجاباتك قبل الدفع. لا تكتب كلمات مرور أو بيانات بطاقات.": "We save your answers before payment. Do not include passwords or card details.",
+    "شاهد نموذج الناتج": "See an example of the result",
+    "احفظ الإجابات وتابع إلى PayPal": "Save answers and continue to PayPal",
+    "بدأنا العمل: :title": "We have started: :title",
+    "تأكد الدفع ووصلتنا إجاباتك. موعد التسليم: :date.": "Your payment is confirmed and we have your answers. Delivery date: :date.",
+    "تم الدفع ووصلتنا إجاباتك. بدأنا العمل، وموعد التسليم مكتوب أدناه.": "Payment complete and we have your answers. We have started, and the delivery date is below.",
+    "أُلغيت عملية الدفع ولم يُخصم شيء. إجاباتك محفوظة إن أردت الإكمال.": "The payment was cancelled and nothing was charged. Your answers are saved if you want to continue."
 }

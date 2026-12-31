@@ -148,7 +148,7 @@ class EnglishSiteAndCurrencyTest extends TestCase
         Http::fake(['*/v1/oauth2/token' => Http::response(['access_token' => 't']), '*/v2/checkout/orders' => Http::response(['id' => 'PP-9', 'links' => [['rel' => 'payer-action', 'href' => 'https://www.sandbox.paypal.com/x']]])]);
         $this->product();
         $this->actingAs(User::factory()->create())->withUnencryptedCookie(LocalPrice::TIMEZONE_COOKIE, 'Asia/Riyadh')
-            ->post(self::ROOT.'/en/app/store/sales-page-review/checkout')->assertRedirect('https://www.sandbox.paypal.com/x');
+            ->post(self::ROOT.'/en/app/store/sales-page-review/checkout', ['answers' => array_fill(0, 5, 'Answer')])->assertRedirect('https://www.sandbox.paypal.com/x');
         $order = StoreOrder::query()->sole();
         $this->assertSame([3900, 'USD', 'en', 'Sales page review'], [$order->amount, $order->currency, $order->locale, $order->product_title]);
         Http::assertSent(fn ($r) => ! str_contains($r->url(), 'orders') || (data_get($r->data(), 'purchase_units.0.amount.value') === '39.00'
