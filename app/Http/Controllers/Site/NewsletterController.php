@@ -31,7 +31,7 @@ class NewsletterController extends Controller
 
         $email = Str::lower(trim($data['email']));
         $subscriber = NewsletterSubscriber::query()->firstOrNew(['email' => $email]);
-        $message = 'أرسلنا رسالة تأكيد إلى بريدك. افتحها واضغط «أكّد اشتراكي».';
+        $message = 'أرسلنا رسالة تأكيد إلى بريدك. افتحها واضغط «أكّد اشتراكي». إن لم تجدها فابحث في الرسائل غير المرغوب فيها.';
         if ($subscriber->exists && $subscriber->isActive()) {
             $message = 'هذا البريد مشترك بالفعل في النشرة.';
         } else {
