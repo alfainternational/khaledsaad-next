@@ -5,6 +5,7 @@
         <div class="gmap-bar">
             <nav class="gmap-crumbs" aria-label="مكانك في الخريطة"></nav>
             <div class="gmap-progress" hidden><span>تقدّم مشروعك <b data-done>0</b> من {{ $totals->where('type', '!=', 'مدفوع')->count() }}</span><i><u></u></i></div>
+            <a class="gmap-btn" href="{{ route('weekly.show') }}">أثر الأسبوعي</a>
             <button class="gmap-btn" type="button" data-find hidden>ابحث <kbd>F</kbd></button>
         </div>
         <header class="gmap-head">

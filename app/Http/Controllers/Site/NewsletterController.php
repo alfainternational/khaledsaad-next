@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Site;
 
 use App\Domain\Content\Models\NewsletterSubscriber;
+use App\Domain\Growth\Services\GrowthMap;
 use App\Http\Controllers\Controller;
 use App\Mail\NewsletterConfirmation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
  * النشرة البريدية (footer, blueprint §3.2): double opt-in. POST stores the address and queues a confirmation mail;
@@ -23,6 +25,7 @@ class NewsletterController extends Controller
         }
         $data = $request->validate([
             'email' => ['required', 'email:rfc', 'max:190'],
+            'interests' => ['nullable', 'array'], 'interests.*' => ['string', Rule::in(array_keys(GrowthMap::titles()))],
             'website' => ['nullable', 'size:0'], // honeypot: bots fill it, people never see it
         ], ['email.required' => 'اكتب بريدك الإلكتروني.', 'email.email' => 'البريد الإلكتروني غير صالح.']);
 
@@ -37,7 +40,8 @@ class NewsletterController extends Controller
                 $subscriber->unsubscribed_at = null;
                 $subscriber->confirmed_at = null;
             }
-            $subscriber->source = $subscriber->source ?: 'footer';
+            $subscriber->source = $subscriber->source ?: ($request->input('source') === 'weekly' ? 'weekly' : 'footer');
+            $subscriber->interests = array_values(array_unique($data['interests'] ?? [])) ?: null;
             $subscriber->ip_hash = hash('sha256', (string) $request->ip());
             $subscriber->save();
             Mail::to($email)->queue(new NewsletterConfirmation($subscriber->token));
@@ -47,7 +51,7 @@ class NewsletterController extends Controller
             return response()->json(['ok' => true, 'message' => $message]);
         }
 
-        return redirect()->to(url()->previous().'#newsletter')->with('newsletter', $message);
+        return redirect()->to(($request->input('source') === 'weekly' ? route('weekly.show').'#weekly' : url()->previous().'#newsletter'))->with('newsletter', $message);
     }
 
     public function confirm(string $token)
@@ -60,7 +64,7 @@ class NewsletterController extends Controller
             $subscriber->forceFill(['confirmed_at' => now(), 'unsubscribed_at' => null])->save();
         }
 
-        return view('site.newsletter', ['title' => 'تم تأكيد اشتراكك', 'message' => 'ستصلك النشرة الأسبوعية: فكرة، تطبيق، وأداة. يمكنك إلغاء الاشتراك من الرابط في أسفل أي رسالة.', 'ok' => true]);
+        return view('site.newsletter', ['title' => 'تم تأكيد اشتراكك', 'message' => 'يصلك «أثر الأسبوعي»: مهمة واحدة، والأداة التي تنفّذها. تغيّر اهتماماتك أو تلغي الاشتراك من أسفل أي رسالة.', 'ok' => true]);
     }
 
     public function unsubscribe(string $token)

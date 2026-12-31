@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\StoreOrderController as AdminStoreOrderController
 use App\Http\Controllers\Admin\TaxonomyController;
 use App\Http\Controllers\Admin\ToolStudioController;
 use App\Http\Controllers\Admin\UsersController;
+use App\Http\Controllers\Admin\WeeklyController as AdminWeeklyController;
 use App\Http\Controllers\App\BillingController;
 use App\Http\Controllers\App\BrandProfileController;
 use App\Http\Controllers\App\DashboardController;
@@ -48,7 +49,9 @@ use App\Http\Controllers\Site\PricingSheetController;
 use App\Http\Controllers\Site\ResourceController;
 use App\Http\Controllers\Site\SearchController;
 use App\Http\Controllers\Site\StoreController;
+use App\Http\Controllers\Site\WeeklyController;
 use App\Http\Controllers\Webhooks\PayPalWebhookController;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -73,6 +76,11 @@ Route::get('/authors/{author}', [MagazineController::class, 'author'])->name('au
 Route::post('/newsletter', [NewsletterController::class, 'store'])->middleware('throttle:newsletter')->name('newsletter.store');
 Route::get('/newsletter/confirm/{token}', [NewsletterController::class, 'confirm'])->name('newsletter.confirm');
 Route::get('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'unsubscribe'])->name('newsletter.unsubscribe');
+// One-click unsubscribe from the mail client (RFC 8058): a bare POST with no session, so no CSRF token.
+Route::post('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'unsubscribe'])->withoutMiddleware(PreventRequestForgery::class)->middleware('throttle:webhooks');
+Route::get('/weekly', [WeeklyController::class, 'show'])->name('weekly.show');
+Route::get('/weekly/{token}', [WeeklyController::class, 'manage'])->middleware('throttle:search')->name('weekly.manage');
+Route::put('/weekly/{token}', [WeeklyController::class, 'update'])->middleware('throttle:events')->name('weekly.update');
 
 // تشخيص مشروعك (§4.2)
 Route::get('/assess', [AssessController::class, 'start'])->name('assess.start');
@@ -254,6 +262,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/admin/impersonation/stop', [UsersController::class, 'stopImpersonation'])->withoutMiddleware(['verified', 'staff'])->name('admin.impersonation.stop');
         Route::get('/admin/plans', [PlanController::class, 'index'])->name('admin.plans.index');
         // متجر الحزم الرقمية.
+        Route::get('/admin/weekly', [AdminWeeklyController::class, 'index'])->name('admin.weekly.index');
+        Route::get('/admin/weekly/create', [AdminWeeklyController::class, 'edit'])->name('admin.weekly.create');
+        Route::post('/admin/weekly', [AdminWeeklyController::class, 'save'])->name('admin.weekly.store');
+        Route::get('/admin/weekly/{package}', [AdminWeeklyController::class, 'edit'])->whereNumber('package')->name('admin.weekly.edit');
+        Route::put('/admin/weekly/{package}', [AdminWeeklyController::class, 'save'])->whereNumber('package')->name('admin.weekly.update');
         Route::get('/admin/store', [AdminStoreController::class, 'index'])->name('admin.store.index');
         Route::get('/admin/store/orders/{order}', [AdminStoreOrderController::class, 'show'])->name('admin.store.orders.show');
         Route::post('/admin/store/orders/{order}/deliver', [AdminStoreOrderController::class, 'deliver'])->name('admin.store.orders.deliver');

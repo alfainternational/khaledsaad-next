@@ -12,6 +12,7 @@
         <a href="{{ route('admin.users.index') }}" @if(request()->routeIs('admin.users.*')) aria-current="page" @endif>المستخدمون</a>
         <a href="{{ route('admin.plans.index') }}" @if(request()->routeIs('admin.plans.*')) aria-current="page" @endif>الخطط والدفع</a>
         <a href="{{ route('admin.store.index') }}" @if(request()->routeIs('admin.store.*')) aria-current="page" @endif>المتجر</a>
+        <a href="{{ route('admin.weekly.index') }}" @if(request()->routeIs('admin.weekly.*')) aria-current="page" @endif>أثر الأسبوعي</a>
         <a href="{{ route('admin.redirects.index') }}" @if(request()->routeIs('admin.redirects.*')) aria-current="page" @endif>التحويلات</a>
         <a href="{{ route('admin.contact-messages.index') }}" @if(request()->routeIs('admin.contact-messages.*')) aria-current="page" @endif>رسائل الاتصال</a>
         <a href="{{ route('admin.audit.index') }}" @if(request()->routeIs('admin.audit.*')) aria-current="page" @endif>سجل التدقيق</a>

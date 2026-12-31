@@ -107,6 +107,7 @@
 @if(! $en)<div class="newsletter-wrap" id="newsletter">
 <form class="newsletter" action="{{ route('newsletter.store') }}" method="post" data-newsletter>@csrf<label class="sr-only" for="footer-email">البريد الإلكتروني للنشرة</label><input id="footer-email" name="email" type="email" placeholder="بريدك لنشرة أسبوعية: فكرة، تطبيق، أداة" autocomplete="email" required><input class="sr-only" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn btn-primary" type="submit">انضم</button></form>
 <p class="newsletter-status" data-newsletter-status role="status" @if(! session('newsletter') && ! $errors->has('email')) hidden @endif>{{ session('newsletter') ?: $errors->first('email') }}</p>
+<p class="small" style="margin:6px 0 0"><a href="{{ route('weekly.show') }}">اختر مواضيعك وشاهد الرسائل قبل الاشتراك</a></p>
 </div>@endif
 <x-athar.currency-picker />
 <nav class="footer-social" aria-label="{{ __('تابع أثر') }}"><span>{{ __('تابع أثر') }}</span>@foreach(config('platform.social') as $socialName => $socialUrl)<a href="{{ $socialUrl }}" rel="me noopener" target="_blank">{{ __($socialName) }}</a>@endforeach</nav>

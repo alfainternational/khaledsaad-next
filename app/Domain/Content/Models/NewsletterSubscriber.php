@@ -11,7 +11,7 @@ class NewsletterSubscriber extends Model
 
     protected function casts(): array
     {
-        return ['confirmed_at' => 'datetime', 'unsubscribed_at' => 'datetime'];
+        return ['confirmed_at' => 'datetime', 'unsubscribed_at' => 'datetime', 'interests' => 'array'];
     }
 
     public function isActive(): bool

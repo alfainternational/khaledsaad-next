@@ -70,6 +70,12 @@ class GrowthMap
         return $paths;
     }
 
+    /** @return array<string, string> path key => title */
+    public static function titles(): array
+    {
+        return array_map(fn (array $path) => $path[0], self::PATHS);
+    }
+
     /** Every reference the map knows, published or not: the only values a mark may take. @return list<string> */
     public static function references(): array
     {
@@ -97,7 +103,7 @@ class GrowthMap
     }
 
     /** @return array<string, array{ref:string,type:string,title:string,description:string,url:string,inside:bool}> */
-    private function items(): array
+    public function items(): array
     {
         $slugs = [];
         foreach (self::references() as $ref) {
