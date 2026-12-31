@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Site;
 
 use App\Domain\Academy\Models\Course;
 use App\Domain\Academy\Models\Lesson;
+use App\Domain\Academy\Models\ResourceTemplate;
 use App\Domain\Academy\Services\ProgressService;
 use App\Domain\Assessment\Services\AssessmentEngine;
 use App\Domain\Assessment\Services\Catalog;
@@ -43,15 +44,17 @@ class HomeController extends Controller
         return view('site.home', [
             'map' => $map->paths(),
             'marks' => $map->marks($viewer->isMember() ? $request->user() : null),
-            'products' => StoreProduct::published()->withCount('files')->limit(6)->get(),
+            'products' => StoreProduct::published()->withCount('files')->get(),
             'continue' => $continue,
             'firstStep' => $firstStep,
             'rules' => $advisor->exportForBrowser(),
             'numbers' => $this->liveNumbers($engine),
-            'courses' => Course::query()->where('is_published', true)->orderBy('position')->limit(3)->get()
-                ->concat(Course::query()->where('is_published', false)->orderBy('position')->limit(3)->get())->take(3),
-            'tools' => Tool::query()->where('is_published', true)->where('kind', 'generator')->where('slug', '!=', 'lesson-lab')->orderBy('position')->limit(3)->get(),
-            'articles' => ContentItem::published()->with('relatedTool')->latest('published_at')->limit(3)->get(),
+            'courses' => Course::query()->where('is_published', true)->withCount('lessons')->orderBy('position')->get(),
+            'tools' => Tool::query()->where('is_published', true)->where('slug', '!=', 'lesson-lab')->orderBy('position')->get(),
+            'articles' => ContentItem::published()->with('relatedTool')->latest('published_at')->limit(5)->get(),
+            'articleCount' => ContentItem::published()->count(),
+            'resources' => ResourceTemplate::query()->where('is_published', true)->orderBy('name')->limit(6)->get(),
+            'resourceCount' => ResourceTemplate::query()->where('is_published', true)->count(),
             'firstLesson' => Lesson::query()->whereNotNull('published_at')->with('course')->orderBy('position')->first(),
         ]);
     }
@@ -81,3 +84,4 @@ class HomeController extends Controller
         ];
     }
 }
+
