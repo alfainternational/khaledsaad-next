@@ -456,20 +456,20 @@ MD,
                 'feeds_from' => ['profile', 'customer_persona'], 'feeds_into' => ['content_angles', 'utm_links'],
                 'quality_rules' => ['required' => ['single_audience'], 'advisory' => ['risk_mitigation']],
                 'input_schema' => [
-                    self::f('heads', 'كلماتك الأساسية — سطر لكل كلمة', ['type' => 'textarea', 'source' => 'offer', 'placeholder' => "سيروم بشرة حساسة
+                    self::f('heads', 'كلماتك الأساسية — سطر لكل كلمة', ['type' => 'textarea', 'source' => 'offer', 'placeholder' => 'سيروم بشرة حساسة
 كريم بلا عطور
-عناية طبيعية", 'hint' => 'ما يسمّي به الناسُ ما تبيعه، لا ما تسمّيه أنت في فواتيرك.']),
-                    self::f('modifiers', 'الصيغ التي يكتبونها — سطر لكل صيغة', ['type' => 'textarea', 'placeholder' => "سعر
+عناية طبيعية', 'hint' => 'ما يسمّي به الناسُ ما تبيعه، لا ما تسمّيه أنت في فواتيرك.']),
+                    self::f('modifiers', 'الصيغ التي يكتبونها — سطر لكل صيغة', ['type' => 'textarea', 'placeholder' => 'سعر
 أفضل
 تجربة
-كيف أختار", 'hint' => 'كلمات تسبق أو تلحق كلماتك: سعر، أفضل، تجربة، كيف…']),
+كيف أختار', 'hint' => 'كلمات تسبق أو تلحق كلماتك: سعر، أفضل، تجربة، كيف…']),
                     self::f('city', 'المدينة (للكلمات المحلية)', ['required' => false, 'source' => 'city', 'placeholder' => 'الرياض']),
                     self::f('audience', 'الجمهور (شريحة واحدة)', ['source' => 'audience', 'from_asset' => ['type' => 'customer_persona', 'key' => 'audience'], 'placeholder' => 'نساء 25–40 ذوات بشرة حساسة']),
                 ],
-                'example_input' => ['heads' => "سيروم بشرة حساسة
-كريم بلا عطور", 'modifiers' => "سعر
+                'example_input' => ['heads' => 'سيروم بشرة حساسة
+كريم بلا عطور', 'modifiers' => 'سعر
 أفضل
-تجربة", 'city' => 'الرياض', 'audience' => 'نساء 25–40 ذوات بشرة حساسة'],
+تجربة', 'city' => 'الرياض', 'audience' => 'نساء 25–40 ذوات بشرة حساسة'],
                 'output_template' => <<<'MD'
 # مخطط الكلمات المفتاحية — {{audience_short}}
 
@@ -551,7 +551,7 @@ MD,
             'ltv' => ['name' => 'حاسبة LTV', 'category' => 'القياس', 'description' => 'القيمة الدائمة للعميل = متوسط الطلب × الطلبات في السنة × سنوات البقاء × هامش الربح.', 'tagline' => 'تُدخل: متوسط الطلب والتكرار والبقاء والهامش → تخرج: LTV ونسبته إلى CAC', 'input_schema' => [['key' => 'avg_order', 'label' => 'متوسط قيمة الطلب (ريال)', 'type' => 'number', 'default' => 180], ['key' => 'orders_per_year', 'label' => 'عدد الطلبات في السنة للعميل الواحد', 'type' => 'number', 'default' => 4], ['key' => 'years', 'label' => 'سنوات بقاء العميل', 'type' => 'number', 'default' => 2], ['key' => 'margin', 'label' => 'هامش الربح الإجمالي (٪)', 'type' => 'number', 'default' => 40], ['key' => 'cac', 'label' => 'تكلفة اكتساب العميل إن عرفتها (ريال، اختياري)', 'type' => 'number', 'default' => 50, 'required' => false]], 'course_slug' => 'measurement-analytics-cro', 'example_input' => ['avg_order' => 180, 'orders_per_year' => 4, 'years' => 2, 'margin' => 40, 'cac' => 50]],
             'roas' => ['name' => 'حاسبة ROAS', 'category' => 'الإعلانات', 'description' => 'العائد على الإنفاق الإعلاني = الإيراد من الإعلانات ÷ الإنفاق الإعلاني، ونقطة التعادل من هامش الربح.', 'tagline' => 'تُدخل: الإيراد والإنفاق والهامش → تخرج: ROAS ونقطة التعادل', 'input_schema' => [['key' => 'revenue', 'label' => 'الإيراد المنسوب للإعلانات (ريال)', 'type' => 'number', 'default' => 9000], ['key' => 'spend', 'label' => 'الإنفاق الإعلاني (ريال)', 'type' => 'number', 'default' => 3000], ['key' => 'margin', 'label' => 'هامش الربح الإجمالي (٪)', 'type' => 'number', 'default' => 40]], 'course_slug' => 'paid-ads', 'example_input' => ['revenue' => 9000, 'spend' => 3000, 'margin' => 40]],
             'conversion-sample' => ['name' => 'معدل التحويل وحجم العينة', 'category' => 'القياس', 'description' => 'معدل التحويل من الزيارات، وحجم العينة اللازم لكل نسخة قبل أن تحكم على اختبار A/B.', 'tagline' => 'تُدخل: الزيارات والتحويلات والتحسين المطلوب → تخرج: المعدل وحجم العينة لكل نسخة', 'input_schema' => [['key' => 'visitors', 'label' => 'عدد الزيارات', 'type' => 'number', 'default' => 2000], ['key' => 'conversions', 'label' => 'عدد التحويلات', 'type' => 'number', 'default' => 40], ['key' => 'lift', 'label' => 'أصغر تحسين تريد كشفه (٪ نسبي)', 'type' => 'number', 'default' => 20]], 'course_slug' => 'measurement-analytics-cro', 'example_input' => ['visitors' => 2000, 'conversions' => 40, 'lift' => 20]],
-            'product-price' => ['name' => 'حاسبة تسعير المنتجات', 'category' => 'التسعير', 'description' => 'احسب تكلفة منتجك وأقل سعر بلا خسارة والسعر الذي يحقق هامش ربحك، بعد التغليف والشحن ورسوم الدفع. بأي عملة وبلا تسجيل.', 'tagline' => 'تُدخل: التكاليف والرسوم والهامش → تخرج: أقل سعر بلا خسارة والسعر المناسب', 'input_schema' => [['key' => 'cost', 'label' => 'سعر شراء القطعة أو تصنيعها', 'type' => 'number', 'default' => 60], ['key' => 'packaging', 'label' => 'التغليف', 'type' => 'number', 'default' => 5], ['key' => 'shipping', 'label' => 'ما تتحمله من الشحن', 'type' => 'number', 'default' => 10], ['key' => 'marketing', 'label' => 'التسويق لكل طلب (اختياري)', 'type' => 'number', 'default' => 0], ['key' => 'other', 'label' => 'المرتجعات والرسوم الثابتة لكل طلب (اختياري)', 'type' => 'number', 'default' => 0], ['key' => 'fees', 'label' => 'رسوم الدفع وعمولة المنصة (٪ من السعر)', 'type' => 'number', 'default' => 3], ['key' => 'margin', 'label' => 'هامش الربح الذي تريده (٪ من السعر)', 'type' => 'number', 'default' => 25], ['key' => 'price', 'label' => 'سعرك الحالي (اختياري)', 'type' => 'number', 'default' => 100]], 'course_slug' => 'offer-value-positioning', 'example_input' => ['cost' => 60, 'packaging' => 5, 'shipping' => 10, 'marketing' => 0, 'other' => 0, 'fees' => 3, 'margin' => 25, 'price' => 100]],
+            'product-price' => ['name' => 'حاسبة تسعير المنتجات', 'category' => 'التسعير', 'description' => 'احسب تكلفة منتجك وأقل سعر يغطيها والسعر الذي يحقق هامش ربحك، بعد التغليف والشحن ورسوم الدفع. بأي عملة وبلا تسجيل.', 'tagline' => 'تُدخل: التكاليف والرسوم والهامش → تخرج: أقل سعر يغطي التكاليف والسعر الذي يحقق هامشك', 'input_schema' => [['key' => 'cost', 'label' => 'سعر شراء القطعة أو تصنيعها', 'type' => 'number', 'default' => 60], ['key' => 'packaging', 'label' => 'التغليف', 'type' => 'number', 'default' => 5], ['key' => 'shipping', 'label' => 'ما تتحمله من الشحن', 'type' => 'number', 'default' => 10], ['key' => 'marketing', 'label' => 'التسويق لكل طلب (اختياري)', 'type' => 'number', 'default' => 0], ['key' => 'returns', 'label' => 'متوسط تكلفة المرتجعات لكل طلب (اختياري)', 'type' => 'number', 'default' => 0], ['key' => 'other', 'label' => 'رسوم ثابتة وتكاليف إضافية لكل طلب (اختياري)', 'type' => 'number', 'default' => 0], ['key' => 'fees', 'label' => 'رسوم الدفع وعمولة المنصة (٪ من السعر)', 'type' => 'number', 'default' => 3], ['key' => 'margin', 'label' => 'هامش الربح الذي تريده (٪ من السعر)', 'type' => 'number', 'default' => 25], ['key' => 'price', 'label' => 'سعرك الحالي (اختياري)', 'type' => 'number', 'default' => 100]], 'course_slug' => 'offer-value-positioning', 'example_input' => ['cost' => 60, 'packaging' => 5, 'shipping' => 10, 'marketing' => 0, 'returns' => 0, 'other' => 0, 'fees' => 3, 'margin' => 25, 'price' => 100]],
         ];
     }
 
@@ -587,7 +587,7 @@ MD,
             'input_schema' => [
                 self::f('offer', 'ما الذي تبيعه؟', ['source' => 'offer', 'placeholder' => 'مثال: سيروم طبيعي بلا عطور للبشرة الحساسة']),
                 self::f('sector', 'القطاع', ['type' => 'select', 'options' => 'sectors', 'source' => 'sector']),
-                self::f('message', 'الرسالة التي تريد اختبارها (كما ستُنشر حرفياً)', ['type' => 'textarea', 'from_asset' => ['type' => 'value_proposition', 'key' => 'offer'], 'placeholder' => "مثال: بشرة هادئة بلا تهيّج خلال 7 أيام — سيروم بلا عطور مختبَر جلدياً، وضمان استرجاع 14 يوماً."]),
+                self::f('message', 'الرسالة التي تريد اختبارها (كما ستُنشر حرفياً)', ['type' => 'textarea', 'from_asset' => ['type' => 'value_proposition', 'key' => 'offer'], 'placeholder' => 'مثال: بشرة هادئة بلا تهيّج خلال 7 أيام — سيروم بلا عطور مختبَر جلدياً، وضمان استرجاع 14 يوماً.']),
                 self::f('price', 'السعر أو العرض المالي (إن كان في الرسالة)', ['required' => false, 'placeholder' => 'مثال: 189 ريالاً، أو أول شهر مجاناً']),
                 self::f('personas', 'الشخصيات — سطر لكل شخصية', ['type' => 'textarea', 'from_asset' => ['type' => 'customer_persona', 'key' => 'audience'], 'hint' => 'كل سطر شخصية واحدة محددة. الحد الأقصى خمس شخصيات في اللوحة.', 'placeholder' => "نساء 25–40 في الرياض ذوات بشرة حساسة جرّبن منتجات كثيرة\nأم عاملة تشتري بسرعة وتكره قراءة التفاصيل\nمشترٍ حساس للسعر يقارن مع بدائل الصيدلية"]),
                 ['key' => 'rounds', 'label' => 'الجولات', 'type' => 'select', 'required' => true, 'default' => '1', 'options' => [

@@ -37,7 +37,7 @@ class Calculators
     public static function productPrice(array $i): array
     {
         $cost = 0.0;
-        foreach (['cost', 'packaging', 'shipping', 'marketing', 'other'] as $key) {
+        foreach (['cost', 'packaging', 'shipping', 'marketing', 'returns', 'other'] as $key) {
             $cost += max(0, self::num($i, $key));
         }
         $fees = max(0, self::num($i, 'fees')) / 100;

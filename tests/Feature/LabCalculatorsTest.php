@@ -55,7 +55,9 @@ class LabCalculatorsTest extends TestCase
         $this->assertStringContainsString('تخسر 5.00', Calculators::productPrice(['cost' => 80, 'price' => 75])['meaning']);
 
         $this->get('/tools/calculators/product-price?'.http_build_query($input))->assertOk()
-            ->assertSee('104.17')->assertSee('أقل من هدفك')->assertSee('FAQPage', false)->assertSee('أسئلة عن تسعير المنتجات');
+            ->assertSee('104.17')->assertSee('أقل من هدفك')->assertSee('FAQPage', false)->assertSee('أسئلة عن تسعير المنتجات')
+            ->assertSee('data-calc-input="returns"', false)->assertSee('امسح المثال')->assertSee('قبل اعتماد السعر')->assertDontSee('قاعدة إيقاف');
+        $this->assertSame(80.0, Calculators::productPrice($input + ['returns' => 5])['values']['cost']);
     }
 
     public function test_simulator_applies_declared_benchmarks_and_raises_rule_based_risks(): void

@@ -28,4 +28,23 @@ class PricingArticleTest extends TestCase
         $this->seed(PricingArticleSeeder::class);
         $this->assertSame('عنوان المحرر', ContentItem::query()->where('slug', 'how-to-price-your-product')->sole()->title);
     }
+
+    public function test_reviewed_wording_reaches_an_existing_article_without_touching_editor_changes(): void
+    {
+        $this->seed();
+        $migration = require database_path('migrations/2026_12_31_000500_clarify_pricing_article_and_calculator.php');
+        $article = fn () => ContentItem::query()->where('slug', 'how-to-price-your-product')->sole();
+        $fresh = $article()->only(['tldr', 'body', 'faq']);
+
+        $migration->down();
+        $this->assertStringContainsString('ربحك يبدأ من القطعة الرابعة والعشرين', $article()->body);
+        $this->assertNotSame($fresh['faq'], $article()->faq);
+
+        $migration->up();
+        $this->assertSame($fresh, $article()->only(['tldr', 'body', 'faq']));
+
+        $article()->update(['body' => 'نص المحرر']);
+        $migration->up();
+        $this->assertSame('نص المحرر', $article()->body);
+    }
 }

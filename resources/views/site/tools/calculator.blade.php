@@ -18,7 +18,7 @@
             <div class="field"><label for="f-{{ $field['key'] }}">{{ $field['label'] }}</label><input id="f-{{ $field['key'] }}" name="{{ $field['key'] }}" type="number" step="any" min="0" value="{{ $input[$field['key']] }}" data-calc-input="{{ $field['key'] }}"></div>
             @endforeach
         </div>
-        <div class="btn-row"><button class="btn btn-secondary" type="submit">احسب</button><span class="small muted">{{ $tool->slug === 'product-price' ? 'الأرقام المعبأة مثال لطلب من قطعة واحدة. اكتب أرقامك وتتحدث النتيجة فوراً.' : 'النتيجة تتحدث فوراً وأنت تكتب.' }}</span></div>
+        <div class="btn-row"><button class="btn btn-secondary" type="submit">احسب</button>@if($tool->slug === 'product-price')<button class="btn btn-secondary" type="button" id="calc-clear" hidden>امسح المثال</button>@endif<span class="small muted">{{ $tool->slug === 'product-price' ? 'الأرقام المعبأة مثال لطلب من قطعة واحدة. اكتب أرقامك وتتحدث النتيجة فوراً.' : 'النتيجة تتحدث فوراً وأنت تكتب.' }}</span></div>
     </form>
     <div class="stack" style="gap:16px">
         <div class="card calc-result" id="calc-result" data-calc-result>
@@ -26,13 +26,17 @@
             <div class="calc-headline" data-headline>{{ $result['headline'] }}</div>
             <table class="table calc-table"><tbody data-rows>@foreach($result['rows'] as [$k, $v])<tr><th scope="row">{{ $k }}</th><td>{{ $v }}</td></tr>@endforeach</tbody></table>
             <h3 style="font-size:17px;margin-top:12px">ماذا يعني الرقم</h3><p data-meaning>{{ $result['meaning'] }}</p>
-            <h3 style="font-size:17px">المعيار المرجعي</h3><p class="muted small" data-benchmark>{{ $result['benchmark'] }}</p>
+            <h3 style="font-size:17px">{{ $tool->slug === 'product-price' ? 'قبل اعتماد السعر' : 'المعيار المرجعي' }}</h3><p class="muted small" data-benchmark>{{ $result['benchmark'] }}</p>
             <textarea class="sr-only" id="calc-copy" readonly aria-hidden="true" tabindex="-1">{{ $result['label'] }}: {{ $result['headline'] }}
 @foreach($result['rows'] as [$k, $v]){{ $k }}: {{ $v }}
 @endforeach{{ $result['meaning'] }}</textarea>
             <div class="btn-row"><button class="btn btn-secondary" type="button" data-copy-target="#calc-copy">نسخ النتيجة</button></div>
         </div>
+        @if($tool->slug === 'product-price')
+        <div class="side-box"><h3>كم تدفع لجذب عميل؟</h3><p class="small muted" style="margin:0">الربح المتبقي من الطلب هو أقصى ما يمكنك إنفاقه على جذب عميل جديد دون خسارة في الطلب الأول. إذا كتبت تكلفة التسويق في الحقول، فقد خُصمت من هذا الربح، فلا تحسبها مرتين. جرّب المبلغ في <a href="{{ route('tools.simulator') }}">محاكي الحملة</a> قبل الإنفاق.</p></div>
+        @else
         <div class="side-box"><h3>كيف تُستخدم مع بقية المختبر</h3><p class="small muted" style="margin:0">احسب الرقم هنا، ثم ضعه في <a href="{{ route('tools.show', 'campaign-brief-builder') }}">موجز الحملة</a> كقاعدة إيقاف، أو جرّبه في <a href="{{ route('tools.simulator') }}">محاكي الحملة</a> قبل الإنفاق.</p></div>
+        @endif
     </div>
 </div></section>
 @if($tool->slug === 'product-price')
@@ -58,7 +62,7 @@
     'conversion-sample':function(){var vis=val('visitors'),con=val('conversions'),lift=val('lift')/100,rate=vis>0?con/vis:null,n=null;if(rate!==null&&rate>0&&rate<1&&lift>0){var d=rate*lift;n=Math.ceil(16*rate*(1-rate)/(d*d))}return {h:rate===null?'—':fmt(rate*100,2)+'٪',rows:[['الزيارات',fmt(vis)],['التحويلات',fmt(con)],['معدل التحويل',rate===null?'—':fmt(rate*100,2)+'٪'],['العينة لكل نسخة',n===null?'—':fmt(n)+' زيارة']],m:rate===null?'أدخل زيارات أكبر من صفر.':'من كل 100 زائر يتحوّل '+fmt(rate*100,1)+'. لكشف تحسين نسبي قدره '+Math.round(lift*100)+'٪ تحتاج '+(n===null?'—':fmt(n))+' زيارة لكل نسخة قبل أن تحكم؛ قبل ذلك الفرق ضجيج.'}}
   };
   calc['product-price']=function(){
-    var pos=function(k){return Math.max(0,val(k))},c=pos('cost')+pos('packaging')+pos('shipping')+pos('marketing')+pos('other'),f=pos('fees')/100,m=pos('margin')/100,p=pos('price');
+    var pos=function(k){return Math.max(0,val(k))},c=pos('cost')+pos('packaging')+pos('shipping')+pos('marketing')+pos('returns')+pos('other'),f=pos('fees')/100,m=pos('margin')/100,p=pos('price');
     var up=function(n){return Math.ceil(Number((n*100).toFixed(6)))/100};
     var be=c>0&&f<1?up(c/(1-f)):null,t=c>0&&f+m<1?up(c/(1-f-m)):null,g=c>0&&p>0?Math.round((p*(1-f)-c)*100)/100:null;
     var msg=c<=0?'أدخل تكلفة المنتج أولاً.':t===null?'مجموع الرسوم والهامش يبلغ 100٪ أو أكثر، ولا يوجد سعر يحقق ذلك. خفّض أحدهما.':g===null?'هذا السعر يغطي التكلفة والرسوم ويترك لك الهامش الذي طلبته.':g<0?'تخسر '+fmt(-g,2)+' في كل طلب بسعرك الحالي.':p>=t?'سعرك الحالي يحقق هدفك، ويترك لك '+fmt(g,2)+' من كل طلب.':'سعرك الحالي يترك لك '+fmt(g,2)+' من كل طلب، وهو أقل من هدفك.';
@@ -67,6 +71,7 @@
   function render(){var fn=calc[slug];if(!fn)return;var r=fn();var h=root.querySelector('[data-headline]');h.textContent=r.h;var tb=root.querySelector('[data-rows]');tb.innerHTML='';r.rows.forEach(function(row){var tr=document.createElement('tr'),th=document.createElement('th'),td=document.createElement('td');th.scope='row';th.textContent=row[0];td.textContent=row[1];tr.appendChild(th);tr.appendChild(td);tb.appendChild(tr)});root.querySelector('[data-meaning]').textContent=r.m;
     var copy=document.getElementById('calc-copy');copy.value=root.querySelector('.kicker').textContent+': '+r.h+'\n'+r.rows.map(function(x){return x[0]+': '+x[1]}).join('\n')+'\n'+r.m}
   Object.keys(inputs).forEach(function(k){inputs[k].addEventListener('input',render)});
+  var clear=document.getElementById('calc-clear');if(clear){clear.hidden=false;clear.addEventListener('click',function(){Object.keys(inputs).forEach(function(k){inputs[k].value=''});render();inputs.cost.focus()})}
   document.getElementById('calc-form').addEventListener('submit',function(e){e.preventDefault();render();try{var q=new URLSearchParams();Object.keys(inputs).forEach(function(k){q.set(k,inputs[k].value)});history.replaceState(null,'',location.pathname+'?'+q.toString())}catch(err){}});
 })();
 </script>
