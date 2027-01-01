@@ -19,9 +19,20 @@ return [
     'weekly_enabled' => (bool) env('PLATFORM_WEEKLY_ENABLED', false),
     // الموقع كله مجاني: لا أسعار ولا دفع جديد. للعودة إلى البيع: PLATFORM_FREE=false في ‎.env ثم php artisan config:cache.
     'free' => (bool) env('PLATFORM_FREE', true),
+    // بعد هذا العدد من الطلبات المجانية يرى صاحب الحساب وحده الأسعار ويدفع كالمعتاد.
+    'free_orders_per_user' => (int) env('PLATFORM_FREE_ORDERS', 11),
+    // خطوة المتابعة قبل الطلب المجاني، حسب مصدر الزيارة. منصة بلا رابط لا تظهر لها خطوة.
+    // فيسبوك ويوتيوب يمنعان اشتراط المتابعة مقابل المحتوى، فتبقى فيهما اختيارية (required=false).
+    'follow' => [
+        'x' => ['ar' => 'إكس', 'en' => 'X', 'url' => env('SOCIAL_X_URL'), 'required' => true, 'sources' => ['x', 'x.com', 'twitter', 'twitter.com', 't.co', 'com.twitter.android']],
+        'tiktok' => ['ar' => 'تيك توك', 'en' => 'TikTok', 'url' => env('SOCIAL_TIKTOK_URL'), 'required' => true, 'sources' => ['tiktok', 'tiktok.com', 'vm.tiktok.com', 'com.zhiliaoapp.musically']],
+        'whatsapp' => ['ar' => 'واتساب', 'en' => 'WhatsApp', 'url' => 'https://whatsapp.com/channel/0029VbEwdSu2P59iWuFyDE1d', 'required' => true, 'sources' => ['whatsapp', 'whatsapp.com', 'web.whatsapp.com', 'wa.me', 'com.whatsapp']],
+        'facebook' => ['ar' => 'فيسبوك', 'en' => 'Facebook', 'url' => 'https://www.facebook.com/atharkhaledsaad', 'required' => false, 'sources' => ['facebook', 'fb', 'facebook.com', 'web.facebook.com', 'fb.com', 'fb.me', 'com.facebook.katana']],
+        'youtube' => ['ar' => 'يوتيوب', 'en' => 'YouTube', 'url' => 'https://www.youtube.com/@atharkhaledsaad', 'required' => false, 'sources' => ['youtube', 'youtube.com', 'youtu.be', 'com.google.android.youtube']],
+    ],
     // عرض محدود المدة. يبدأ وينتهي وحده؛ قيمة فارغة للبداية تعني لا عرض.
     'sale' => [
-        'starts_at' => env('PLATFORM_SALE_STARTS', '2026-12-31T10:00:00+03:00'),
+        'starts_at' => env('PLATFORM_SALE_STARTS'),
         'hours' => 72,
         'percent' => 50,
     ],

@@ -180,6 +180,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/app/billing/paypal/cancel', [BillingController::class, 'paypalCancel'])->name('app.billing.paypal.cancel');
     Route::get('/app/store/paypal/return', [StoreCheckoutController::class, 'paypalReturn'])->name('app.store.paypal.return');
     Route::get('/app/store/paypal/cancel', [StoreCheckoutController::class, 'paypalCancel'])->name('app.store.paypal.cancel');
+    Route::get('/app/store/{product}/follow', [StoreCheckoutController::class, 'followOpen'])->name('app.store.follow.open');
+    Route::post('/app/store/{product}/follow', [StoreCheckoutController::class, 'followDone'])->middleware('throttle:checkout')->name('app.store.follow.done');
     Route::get('/app/store/{product}/checkout', [StoreCheckoutController::class, 'show'])->name('app.store.checkout');
     Route::post('/app/store/{product}/checkout', [StoreCheckoutController::class, 'store'])->middleware('throttle:checkout')->name('app.store.checkout.store');
     Route::get('/app/purchases', [PurchaseController::class, 'index'])->name('app.purchases.index');

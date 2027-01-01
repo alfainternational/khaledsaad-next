@@ -6,6 +6,7 @@ use App\Domain\Commerce\Services\FulfillOrder;
 use App\Domain\Commerce\Services\PayPalClient;
 use App\Domain\Store\Models\StoreOrder;
 use App\Domain\Store\Services\SettleStoreOrder;
+use App\Domain\Workspace\Models\Workspace;
 use App\Http\Controllers\Controller;
 use App\Support\FreeMode;
 use Illuminate\Http\Client\RequestException;
@@ -21,6 +22,8 @@ use InvalidArgumentException;
  */
 class PayPalWebhookController extends Controller
 {
+    private const NOT_CHARGED = 'site is free: approved order not captured, buyer not charged';
+
     public function __construct(private readonly SettleStoreOrder $store) {}
 
     public function __invoke(Request $request, PayPalClient $paypal, FulfillOrder $fulfill): JsonResponse
@@ -111,15 +114,18 @@ class PayPalWebhookController extends Controller
         if ($paypalOrderId === '') {
             return 'approved order is missing id';
         }
-        if (FreeMode::on()) {
-            return 'site is free: approved order not captured, buyer not charged';
-        }
         if ($storeOrder = StoreOrder::query()->where('provider_checkout_id', $paypalOrderId)->first()) {
-            return $this->captureStoreOrder($storeOrder, $paypal);
+            FreeMode::applyTo($storeOrder->user);
+
+            return FreeMode::on() ? self::NOT_CHARGED : $this->captureStoreOrder($storeOrder, $paypal);
         }
         $order = DB::table('orders')->where('provider_checkout_id', $paypalOrderId)->first();
         if (! $order || $order->status === 'paid') {
             return $order ? null : 'approved order is not known locally';
+        }
+        FreeMode::applyTo(Workspace::query()->find($order->workspace_id)?->members()->wherePivot('role', 'owner')->first());
+        if (FreeMode::on()) {
+            return self::NOT_CHARGED;
         }
 
         $captured = $paypal->captureOrder($paypalOrderId);

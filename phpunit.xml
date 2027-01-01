@@ -27,6 +27,8 @@
              a real Cloudflare key in .env silently turned a "nothing was sent" assertion into a live call). -->
         <!-- The payment tests keep guarding the paused checkout; FreeModeTest turns the free site on by itself. -->
         <env name="PLATFORM_FREE" value="false" force="true"/>
+        <env name="SOCIAL_X_URL" value="" force="true"/>
+        <env name="SOCIAL_TIKTOK_URL" value="" force="true"/>
         <env name="PLATFORM_SALE_STARTS" value="" force="true"/>
         <env name="OPENAI_API_KEY" value=""/>
         <env name="GEMINI_API_KEY" value=""/>

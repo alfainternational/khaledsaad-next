@@ -37,7 +37,6 @@ class FreeModeTest extends TestCase
         Http::preventStrayRequests();
         config()->set('platform.free', true);
         config()->set('services.paypal', ['client_id' => 'id', 'secret' => 'secret', 'mode' => 'live', 'webhook_id' => 'WH', 'base_url' => 'https://paypal.test']);
-        FreeMode::useTexts();
     }
 
     private function publishCatalog(): void
@@ -185,5 +184,39 @@ class FreeModeTest extends TestCase
         $this->assertTrue(app(PayPalClient::class)->acceptsPayments());
         $this->get('/store/svc')->assertOk()->assertSee('39 دولار');
         $this->get('/pricing')->assertOk()->assertSee('الخطة الاحترافية')->assertViewIs('site.pricing');
+    }
+
+    public function test_only_an_account_past_its_free_orders_sees_prices_and_pays(): void
+    {
+        $product = $this->product(['max_open' => null]);
+        [$heavy, $other] = User::factory()->count(2)->create();
+        $order = fn (User $user, array $extra = []) => StoreOrder::query()->create($extra + ['public_id' => fake()->uuid(), 'user_id' => $user->id, 'store_product_id' => $product->id,
+            'product_title' => 'x', 'type' => 'service', 'amount' => 0, 'currency' => 'USD', 'status' => 'paid', 'paid_at' => now(), 'brief_at' => now(), 'delivered_at' => now()]);
+        foreach (range(1, 10) as $i) {
+            $order($heavy);
+        }
+        $this->actingAs($heavy)->get('/store/svc')->assertOk()->assertSee('مجاني')->assertDontSee('39 دولار');
+        $this->post('/app/store/svc/checkout', ['answers' => ['جواب']])->assertRedirect('/app/purchases');
+        $this->assertSame(11, FreeMode::ordersUsed($heavy));
+        StoreOrder::query()->update(['delivered_at' => now()]);
+
+        Http::fake(['*/v1/oauth2/token' => Http::response(['access_token' => 't']), '*/v1/notifications/verify-webhook-signature' => Http::response(['verification_status' => 'SUCCESS']),
+            '*/v2/checkout/orders' => Http::response(['id' => 'PP-12', 'links' => [['rel' => 'payer-action', 'href' => 'https://www.paypal.com/x']]]),
+            '*/capture' => fn () => Http::response(['id' => 'PP-12', 'status' => 'COMPLETED', 'purchase_units' => [['payments' => ['captures' => [['id' => 'CAP', 'status' => 'COMPLETED',
+                'amount' => ['value' => '39.00', 'currency_code' => 'USD'], 'custom_id' => StoreOrder::query()->where('provider_checkout_id', 'PP-12')->value('public_id')]]]]]])]);
+        $this->get('/store/svc')->assertOk()->assertSee('39 دولار')->assertSee('أجب عن الأسئلة ثم ادفع');
+        $this->get('/app/store/svc/checkout')->assertOk()->assertSee('استخدمت طلباتك المجانية')->assertSee('39 دولار');
+        $this->get('/terms')->assertSee('PayPal');
+        $this->post('/app/store/svc/checkout', ['answers' => ['جواب']])->assertRedirect('https://www.paypal.com/x');
+
+        $this->actingAs($other)->get('/store/svc')->assertOk()->assertSee('مجاني')->assertDontSee('39 دولار');
+        $pending = $order($other, ['status' => 'pending', 'amount' => 3900, 'paid_at' => null, 'provider_checkout_id' => 'PP-OTHER']);
+        foreach (['PP-OTHER', 'PP-12'] as $id) {
+            $this->postJson('/webhooks/paypal', ['id' => 'E-'.$id, 'event_type' => 'CHECKOUT.ORDER.APPROVED', 'resource' => ['id' => $id]], [
+                'paypal-auth-algo' => 'a', 'paypal-cert-url' => 'c', 'paypal-transmission-id' => 'i', 'paypal-transmission-sig' => 's', 'paypal-transmission-time' => 't',
+            ])->assertOk();
+        }
+        $this->assertSame('pending', $pending->refresh()->status);
+        $this->assertSame('paid', StoreOrder::query()->where('provider_checkout_id', 'PP-12')->value('status'));
     }
 }

@@ -5,6 +5,7 @@
 <section class="app-hero"><div class="narrow"><x-athar.breadcrumbs :items="[[__('المتجر'), route('store.index')], [$product->text('title'), route('store.show', $product)], [__('مراجعة الطلب'), null]]" /><h1>{{ __('مراجعة الطلب') }}</h1></div></section>
 <section class="section-tight"><div class="narrow">
     <x-athar.flash />
+    @if(\App\Support\FreeMode::limited())<x-athar.alert type="info">{{ __('استخدمت طلباتك المجانية كلها، وعددها :count. يظهر السعر قبل أن تؤكد هذا الطلب.', ['count' => \App\Support\FreeMode::ordersPerUser()]) }}</x-athar.alert>@endif
     <div class="card">
         <h2>{{ $product->text('title') }}</h2>
         <ul class="list">

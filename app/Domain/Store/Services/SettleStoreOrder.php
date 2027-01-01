@@ -8,6 +8,7 @@ use App\Domain\Store\Models\StoreProduct;
 use App\Mail\StorePurchaseReady;
 use App\Mail\StoreServiceNotice;
 use App\Models\User;
+use App\Support\FreeMode;
 use App\Support\SiteLocale;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -70,12 +71,13 @@ class SettleStoreOrder
     {
         $created = false;
         $order = DB::transaction(function () use ($user, $product, $brief, $source, &$created): ?StoreOrder {
+            User::query()->whereKey($user->id)->lockForUpdate()->first(); // keeps parallel orders inside the account's free limit
             // The lock makes a double click one order, and keeps two people from taking the last place.
             $product = StoreProduct::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
             if ($product->ownedBy($user)) {
                 return $product->orders()->where('user_id', $user->id)->where('status', 'paid')->latest('id')->first();
             }
-            if (! $product->hasCapacity()) {
+            if (! $product->hasCapacity() || FreeMode::ordersUsed($user) >= FreeMode::ordersPerUser()) {
                 return null;
             }
             $created = true;

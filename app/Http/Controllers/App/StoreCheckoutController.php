@@ -9,6 +9,7 @@ use App\Domain\Store\Services\ServiceBrief;
 use App\Domain\Store\Services\SettleStoreOrder;
 use App\Domain\Store\Services\StoreFunnel;
 use App\Http\Controllers\Controller;
+use App\Support\FollowStep;
 use App\Support\FreeMode;
 use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\RequestException;
@@ -36,7 +37,35 @@ class StoreCheckoutController extends Controller
             return $this->full($product);
         }
 
+        if ($platform = FollowStep::pending($request)) {
+            return view('site.store.follow', compact('product', 'platform'));
+        }
+
         return view('site.store.checkout', ['product' => $product->load('files'), 'paymentsEnabled' => $paypal->acceptsPayments(), 'free' => FreeMode::on(), 'answers' => ServiceBrief::draft($request->user()->id, $product)]);
+    }
+
+    /** Opens our account on the platform this visit came from, and remembers that it was opened. */
+    public function followOpen(Request $request, StoreProduct $product): RedirectResponse
+    {
+        if (! $platform = FollowStep::pending($request)) {
+            return redirect()->route('app.store.checkout', $product);
+        }
+        FollowStep::markOpened($request, $platform['key']);
+
+        return redirect()->away($platform['url']);
+    }
+
+    public function followDone(Request $request, StoreProduct $product): RedirectResponse
+    {
+        $checkout = redirect()->route('app.store.checkout', $product);
+        if (! $platform = FollowStep::pending($request)) {
+            return $checkout;
+        }
+        if ($platform['required'] && ! FollowStep::opened($request, $platform['key'])) {
+            return $checkout->with('info', 'افتح حسابنا أولاً من الزر، ثم ارجع وأكمل الطلب.');
+        }
+
+        return $checkout->withCookie(FollowStep::complete($request, $platform['key']));
     }
 
     public function store(Request $request, StoreProduct $product, PayPalClient $paypal, StoreFunnel $funnel, SettleStoreOrder $settle): RedirectResponse
@@ -47,6 +76,9 @@ class StoreCheckoutController extends Controller
         }
         if (! $product->hasCapacity()) {
             return $this->full($product);
+        }
+        if (FollowStep::pending($request)) {
+            return redirect()->route('app.store.checkout', $product);
         }
         if (FreeMode::on()) {
             $funnel->track($request, 'store.checkout', $product);

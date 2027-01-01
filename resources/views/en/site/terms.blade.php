@@ -7,7 +7,7 @@
 <h2>What Athar is for</h2><p>Athar offers marketing learning, tools, services and file packs. Examples and calculators help you decide, based on stated assumptions. Business results depend on your product, your market and how you carry out the work, so no result is guaranteed.</p>
 <h2>Your account and content</h2><p>You are responsible for giving correct details, protecting your account, and having the right to use any content you send us. Do not misuse, impersonate or disrupt the service.</p>
 @if(\App\Support\FreeMode::on())
-<h2>Everything is free right now</h2><p>All lessons, tools, packs and services are currently free, and we ask for no payment details. We may bring prices back later, but we will not ask you to pay for anything you received for free.</p>
+<h2>Everything is free right now</h2><p>All lessons, tools, packs and services are currently free, up to {{ \App\Support\FreeMode::ordersPerUser() }} store orders per account, and we ask for no payment details for them. After that, the account sees the price of any new order before confirming it. We may bring prices back later, but we will not ask you to pay for anything you received for free.</p>
 <h2 id="store-refunds">Packs and services</h2>
 <p><strong>Packs:</strong> you may use the files in your own work and with your clients. You may not resell them or publish them as they are.</p>
 <p><strong>Services:</strong> we accept a limited number of orders at a time so that we can deliver on schedule. Each service includes one round of revisions, requested within 14 days of delivery. We may use AI tools to prepare a draft, and a person reviews it before delivery. Working days are Monday to Friday. We do not promise any level of sales or profit.</p>
