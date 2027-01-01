@@ -117,11 +117,15 @@ class SeoCompletenessTest extends TestCase
 
         $this->assertFileExists(public_path('images/og-default.png'));
         $this->assertFileExists(public_path('images/logo.png'));
-        foreach ([400, 500, 700] as $weight) {
-            $this->assertFileExists(public_path("fonts/ibm-plex-sans-arabic-arabic-{$weight}-normal.woff2"));
-            $this->assertFileExists(public_path("fonts/ibm-plex-sans-arabic-latin-{$weight}-normal.woff2"));
+        $css = (string) file_get_contents(public_path('css/platform.css'));
+        preg_match_all('~url\((/fonts/[^)]+)\)~', $css, $fonts);
+        $this->assertCount(4, $fonts[1]);
+        foreach ($fonts[1] as $font) {
+            $this->assertFileExists(public_path($font));
         }
-        $this->assertStringContainsString('@font-face', (string) file_get_contents(public_path('css/platform.css')));
+        preg_match_all("~@font-face\{font-family:'([^']+)'~", $css, $families);
+        $this->assertSame(['Cairo', 'Tajawal'], array_values(array_unique($families[1])));
+        $this->assertDoesNotMatchRegularExpression('~Arial|Tahoma|Segoe|Noto|Plex|monospace~', $css);
         $this->get('/')->assertOk()->assertSee('images/logo.png', false)->assertDontSee('favicon.ico"', false);
     }
 

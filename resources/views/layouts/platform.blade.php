@@ -34,7 +34,7 @@
     <link rel="alternate" type="application/rss+xml" title="أحدث محتوى أثر" href="{{ route('feed') }}">
     @stack('before-styles')
     <script nonce="{{ $cspNonce }}">(function(){var t;try{t=localStorage.getItem('athar-theme');if(localStorage.getItem('athar-depth')==='fast'){document.documentElement.classList.add('fast')}}catch(e){}if(t!=='dark'&&t!=='light'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('js');if(window.self!==window.top){document.documentElement.classList.add('embedded')}try{var z=Intl.DateTimeFormat().resolvedOptions().timeZone,m='athar-tz='+encodeURIComponent(z||'');if(z&&document.cookie.split('; ').indexOf(m)<0){document.cookie=m+';path=/;max-age=31536000;samesite=lax';window.atharZoneChanged=document.cookie.split('; ').indexOf(m)>=0}}catch(e){}})();</script>
-    @if($en)<link rel="preload" as="font" type="font/woff2" crossorigin href="{{ asset('fonts/ibm-plex-sans-arabic-latin-400-normal.woff2') }}">@endif
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/tajawal-400-normal.woff2">
     <link rel="stylesheet" href="{{ asset('css/platform.css') }}?v={{ filemtime(public_path('css/platform.css')) }}">
     @stack('structured-data')
     @stack('head')
