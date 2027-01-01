@@ -4,11 +4,14 @@ namespace App\Domain\Store\Services;
 
 use App\Domain\Commerce\Services\PayPalClient;
 use App\Domain\Store\Models\StoreOrder;
+use App\Domain\Store\Models\StoreProduct;
 use App\Mail\StorePurchaseReady;
 use App\Mail\StoreServiceNotice;
+use App\Models\User;
 use App\Support\SiteLocale;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
@@ -53,19 +56,59 @@ class SettleStoreOrder
         if ($order === null) {
             return false;
         }
+        $this->notify($order);
+
+        return true;
+    }
+
+    /**
+     * Give a pack or open a service order at no charge. Null when the last service place has just been taken.
+     *
+     * @param  list<array{q:string,a:string}>|null  $brief
+     */
+    public function free(User $user, StoreProduct $product, ?array $brief, string $source): ?StoreOrder
+    {
+        $created = false;
+        $order = DB::transaction(function () use ($user, $product, $brief, $source, &$created): ?StoreOrder {
+            // The lock makes a double click one order, and keeps two people from taking the last place.
+            $product = StoreProduct::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+            if ($product->ownedBy($user)) {
+                return $product->orders()->where('user_id', $user->id)->where('status', 'paid')->latest('id')->first();
+            }
+            if (! $product->hasCapacity()) {
+                return null;
+            }
+            $created = true;
+            $order = new StoreOrder([
+                'public_id' => (string) Str::uuid(), 'user_id' => $user->id, 'store_product_id' => $product->id,
+                'product_title' => $product->text('title'), 'locale' => app()->getLocale(), 'amount' => 0, 'currency' => $product->currency,
+                'status' => 'paid', 'paid_at' => now(), 'type' => $product->type, 'delivery_days' => $product->delivery_days,
+                'source' => $source, 'is_test' => false, 'brief' => $brief,
+            ]);
+            $order->fill($brief ? ServiceBrief::clock($order) : [])->save();
+
+            return $order;
+        });
+        if ($created) {
+            $this->notify($order);
+        }
+
+        return $order;
+    }
+
+    private function notify(StoreOrder $order): void
+    {
         if ($order->isService() && $order->brief_at) {
             ServiceBrief::notifyTeam($order);
         }
         // A mail failure must never undo or hide a purchase that already happened.
         if ($order->user) {
             rescue(fn () => Mail::to($order->user)->queue($order->isService() && $order->brief_at
-                ? (new StoreServiceNotice(__('بدأنا العمل: :title', ['title' => $order->product_title], $order->locale), __('تأكد الدفع ووصلتنا إجاباتك. موعد التسليم: :date.', ['date' => $order->due_at->format('Y/m/d')], $order->locale), __('تابع طلبك', [], $order->locale), SiteLocale::url($order->locale, '/app/purchases'), $order->public_id))->locale($order->locale)
+                ? (new StoreServiceNotice(__('بدأنا العمل: :title', ['title' => $order->product_title], $order->locale), __($order->amount === 0 ? 'وصلتنا إجاباتك. موعد التسليم: :date.' : 'تأكد الدفع ووصلتنا إجاباتك. موعد التسليم: :date.', ['date' => $order->due_at->format('Y/m/d')], $order->locale), __('تابع طلبك', [], $order->locale), SiteLocale::url($order->locale, '/app/purchases'), $order->public_id))->locale($order->locale)
                 : ($order->isService()
                 ? (new StoreServiceNotice(__('خطوة واحدة لنبدأ: :title', ['title' => $order->product_title], $order->locale), __('تأكد الدفع. أجب عن أسئلة الخدمة في صفحة مشترياتك، ويبدأ حساب موعد التسليم بعدها.', [], $order->locale), __('أجب عن الأسئلة', [], $order->locale), SiteLocale::url($order->locale, '/app/purchases'), $order->public_id))->locale($order->locale)
                 : (new StorePurchaseReady($order))->locale($order->locale))));
         }
-
-        return true;
     }
 
     /** Returns a note when nothing was revoked, null when access was withdrawn (or already had been). */

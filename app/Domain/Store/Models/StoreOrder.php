@@ -68,6 +68,9 @@ class StoreOrder extends Model
 
     public static function money(int $minor, string $currency): string
     {
+        if ($minor === 0) {
+            return __('مجاني');
+        }
         $amount = number_format($minor / 100, $minor % 100 ? 2 : 0);
         if ($currency === 'USD') {
             if ($amount === '2' && ! SiteLocale::isEnglish()) {

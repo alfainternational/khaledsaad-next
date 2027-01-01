@@ -20,8 +20,9 @@
   function draw(tag, props, parent) { var n = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.keys(props).forEach(function (k) { n.setAttribute(k, props[k]); }); if (parent) parent.appendChild(n); return n; }
   function pathOf(key) { return paths.filter(function (p) { return p.key === key; })[0]; }
   function goalOf(p, key) { return p && p.goals.filter(function (g) { return g.key === key; })[0]; }
-  // المنتجات المدفوعة تظهر للاختيار فقط، ولا تُحسب خطوةً ينقص التقدّمُ بدونها.
-  function steps(items) { return items.filter(function (i) { return i.type !== 'مدفوع'; }); }
+  // منتجات المتجر تظهر للاختيار فقط، ولا تُحسب خطوةً ينقص التقدّمُ بدونها.
+  function fromStore(i) { return i.ref.indexOf('store:') === 0; }
+  function steps(items) { return items.filter(function (i) { return !fromStore(i); }); }
   function itemsOf(p) { return steps(p.goals.reduce(function (all, g) { return all.concat(g.items); }, [])); }
   function color(p) { return 'var(--map-' + p.key + ')'; }
 
@@ -73,8 +74,8 @@
         var x = L.first[0] + L.gap[0] * i, y = L.first[1] + L.gap[1] * i, ex = below ? x : x + (x > 640 ? -84 : 84), ey = below ? y - 21 : y;
         draw('path', { class: 'gmap-link', d: below ? 'M' + hx + ' ' + hy + ' C' + hx + ' ' + (hy + 50) + ' ' + x + ' ' + (ey - 38) + ' ' + ex + ' ' + ey : 'M' + hx + ' ' + hy + ' C' + (hx + (ex - hx) * .42) + ' ' + hy + ' ' + (ex - (ex - hx) * .27) + ' ' + ey + ' ' + ex + ' ' + ey }, g);
         draw('circle', { cx: ex, cy: ey, r: 3.5, class: 'gmap-node' }, g);
-        // كل خط صغير أداة (طويل) أو مادة (متوسط) أو خدمة مدفوعة (قصير)، ويمتلئ لونه حين تنهيه.
-        var bars = el('span', { class: 'gmap-bars', 'aria-hidden': 'true' }, goal.items.map(function (it) { return el('i', { 'data-ref': it.ref, title: it.type + ': ' + it.title, style: 'height:' + (it.type === 'مدفوع' ? 5 : it.inside ? 13 : 9) + 'px' }); }));
+        // كل خط صغير أداة (طويل) أو مادة (متوسط) أو خدمة من المتجر (قصير)، ويمتلئ لونه حين تنهيه.
+        var bars = el('span', { class: 'gmap-bars', 'aria-hidden': 'true' }, goal.items.map(function (it) { return el('i', { 'data-ref': it.ref, title: it.type + ': ' + it.title, style: 'height:' + (fromStore(it) ? 5 : it.inside ? 13 : 9) + 'px' }); }));
         wheel.appendChild(place(el('button', { type: 'button', class: 'gmap-goal', 'data-branch': p.key, 'data-goal': goal.key, style: '--c:' + color(p), onclick: function () { go(p.key, goal.key); } }, [el('span', { text: goal.title }), bars]), [x, y]));
       });
     });
@@ -125,7 +126,7 @@
     } else if (goal) {
       body = [title, el('p', { class: 'gmap-lead', text: goal.question }), el('ul', { class: 'gmap-items' }, goal.items.map(function (i) {
         var inner = [el('b', { text: i.title }), el('span', { class: 'gmap-type', text: i.type }), el('small', { text: i.description })];
-        return el('li', {}, [i.type === 'مدفوع' ? el('i', { class: 'gmap-paid', 'aria-hidden': 'true' }) : check([i], i.title), i.inside ? el('button', { type: 'button', onclick: function () { go(p.key, goal.key, i.ref); } }, inner) : el('a', { href: i.url }, inner)]);
+        return el('li', {}, [fromStore(i) ? el('i', { class: 'gmap-paid', 'aria-hidden': 'true' }) : check([i], i.title), i.inside ? el('button', { type: 'button', onclick: function () { go(p.key, goal.key, i.ref); } }, inner) : el('a', { href: i.url }, inner)]);
       }))];
     } else {
       body = [title, el('p', { class: 'gmap-lead' }, [document.createTextNode(p.description + ' أنجزت '), el('b', { 'data-refs': refs(itemsOf(p)) })]), el('ul', { class: 'gmap-items' }, p.goals.map(function (g) {

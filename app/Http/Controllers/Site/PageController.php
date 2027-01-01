@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Site;
 
+use App\Domain\Commerce\Services\CreditLedger;
 use App\Domain\Store\Models\StoreProduct;
 use App\Domain\Store\Services\StoreFunnel;
 use App\Domain\Support\Models\ContactMessage;
 use App\Http\Controllers\Controller;
 use App\Mail\ContactMessage as ContactMessageMail;
+use App\Support\FreeMode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -17,7 +19,9 @@ class PageController extends Controller
 {
     public function pricing()
     {
-        return view('site.pricing', ['plan' => DB::table('plans')->where('slug', 'pro')->where('is_active', true)->first()]);
+        $plan = DB::table('plans')->where('slug', 'pro')->where('is_active', true)->first();
+
+        return FreeMode::on() ? view('site.pricing-free', ['credits' => CreditLedger::freeMonthlyCredits()]) : view('site.pricing', ['plan' => $plan]);
     }
 
     /** نموذج التواصل؛ ‎?product=‎ يملأ طلب منتج منشور ما دام الدفع المباشر غير مفعّل. */

@@ -6,6 +6,7 @@ use App\Domain\Commerce\Services\CreditLedger;
 use App\Domain\Commerce\Services\FulfillOrder;
 use App\Domain\Commerce\Services\PayPalClient;
 use App\Http\Controllers\Controller;
+use App\Support\FreeMode;
 use App\Support\Sale;
 use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\RequestException;
@@ -23,6 +24,7 @@ class BillingController extends Controller
     public function index(Request $request, CreditLedger $ledger, PayPalClient $paypal): View
     {
         $workspaces = $request->user()->workspaces()->get();
+        $workspaces->each(fn ($workspace) => $ledger->grantFreeMonth($workspace));
         $ids = $workspaces->pluck('id');
         $balances = DB::table('credit_entries')->whereIn('workspace_id', $ids)->groupBy('workspace_id')->selectRaw('workspace_id, sum(amount) as balance')->pluck('balance', 'workspace_id');
         $subscriptions = DB::table('subscriptions')->whereIn('workspace_id', $ids)->get()->keyBy('workspace_id');
@@ -34,7 +36,8 @@ class BillingController extends Controller
         return view('app.billing', [
             'workspaces' => $workspaces,
             'plans' => DB::table('plans')->where('is_active', true)->get(),
-            'paymentsEnabled' => $paypal->isConfigured(),
+            'paymentsEnabled' => $paypal->acceptsPayments(),
+            'freeCredits' => FreeMode::on() ? CreditLedger::freeMonthlyCredits() : null,
         ]);
     }
 
@@ -46,7 +49,10 @@ class BillingController extends Controller
         abort_unless($workspace->pivot->role === 'owner', 403);
         $plan = DB::table('plans')->where('id', $data['plan_id'])->where('is_active', true)->first();
         abort_unless($plan, 404);
-        if (! $paypal->isConfigured()) {
+        if (FreeMode::on()) {
+            return redirect()->route('app.billing')->with('info', 'كل شيء مجاني الآن، ولا تحتاج إلى اشتراك.');
+        }
+        if (! $paypal->acceptsPayments()) {
             return back()->withErrors(['payment' => 'الدفع عبر PayPal غير مفعّل حالياً. تواصل مع الدعم.']);
         }
 
@@ -93,6 +99,10 @@ class BillingController extends Controller
 
         if ($order->status === 'paid') {
             return redirect()->route('app.billing')->with('status', 'تم تفعيل اشتراكك مسبقاً.');
+        }
+
+        if (FreeMode::on()) {
+            return redirect()->route('app.billing')->with('info', 'صار كل شيء مجانيًا، فلم نكمل الدفع ولم يُخصم منك شيء.');
         }
 
         try {

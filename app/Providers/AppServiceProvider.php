@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Domain\Lab\Services\PricingSheet;
 use App\Models\User;
+use App\Support\FreeMode;
 use App\Support\Viewer;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -30,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        FreeMode::useTexts();
         // Products a visitor priced before signing in follow them into the account.
         Event::listen(function (Login $login) {
             if ($login->user instanceof User && request()->hasSession()) {

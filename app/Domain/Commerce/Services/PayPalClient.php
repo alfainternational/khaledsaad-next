@@ -2,6 +2,7 @@
 
 namespace App\Domain\Commerce\Services;
 
+use App\Support\FreeMode;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
@@ -21,6 +22,19 @@ class PayPalClient
             && filled(config('services.paypal.webhook_id'));
     }
 
+    /** Keys alone are not enough: while the site is free no buyer may be charged. Webhooks keep working for refunds. */
+    public function acceptsPayments(): bool
+    {
+        return ! FreeMode::on() && $this->isConfigured();
+    }
+
+    private function assertAcceptsPayments(): void
+    {
+        if (FreeMode::on()) {
+            throw new RuntimeException('Payments are paused: the site is free.');
+        }
+    }
+
     public function baseUrl(): string
     {
         $configured = (string) config('services.paypal.base_url');
@@ -38,6 +52,7 @@ class PayPalClient
      */
     public function createOrder(string $publicId, int $amountMinor, string $currency, string $description, string $returnUrl, string $cancelUrl): array
     {
+        $this->assertAcceptsPayments();
         $response = $this->authorized()
             ->withHeaders(['PayPal-Request-Id' => 'order-'.$publicId])
             ->post($this->baseUrl().'/v2/checkout/orders', [
@@ -73,6 +88,8 @@ class PayPalClient
      */
     public function captureOrder(string $paypalOrderId): array
     {
+        $this->assertAcceptsPayments();
+
         return $this->authorized()
             ->withHeaders(['PayPal-Request-Id' => 'capture-'.$paypalOrderId])
             ->post($this->baseUrl().'/v2/checkout/orders/'.rawurlencode($paypalOrderId).'/capture', (object) [])

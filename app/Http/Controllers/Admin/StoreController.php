@@ -38,7 +38,8 @@ class StoreController extends Controller
             'funnel' => $funnel->report(),
             'stats' => [
                 'published' => StoreProduct::query()->where('status', 'published')->count(),
-                'sales' => StoreOrder::query()->where('is_test', false)->where('status', 'paid')->count(),
+                'sales' => StoreOrder::query()->where('is_test', false)->where('status', 'paid')->where('amount', '>', 0)->count(),
+                'free' => StoreOrder::query()->where('status', 'paid')->where('amount', 0)->count(),
                 'revenue' => (int) StoreOrder::query()->where('is_test', false)->where('status', 'paid')->where('currency', 'USD')->sum('amount'),
                 'refunds' => StoreOrder::query()->where('is_test', false)->where('status', 'refunded')->count(),
             ],

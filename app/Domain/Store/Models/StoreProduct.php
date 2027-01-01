@@ -3,6 +3,7 @@
 namespace App\Domain\Store\Models;
 
 use App\Models\User;
+use App\Support\FreeMode;
 use App\Support\Markdown;
 use App\Support\Sale;
 use App\Support\SiteLocale;
@@ -84,7 +85,7 @@ class StoreProduct extends Model
     /** A text field in the visitor's language, or in Arabic when it has no translation. */
     public function text(string $field, ?string $locale = null): mixed
     {
-        return ($this->translations[$locale ?? app()->getLocale()][$field] ?? null) ?: $this->getAttribute($field);
+        return FreeMode::reword(($this->translations[$locale ?? app()->getLocale()][$field] ?? null) ?: $this->getAttribute($field));
     }
 
     /** نموذج الناتج المعروض قبل الشراء: resources/store-samples/{slug}.{locale}.md */

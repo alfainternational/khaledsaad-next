@@ -28,6 +28,7 @@ class StorePurchaseReady extends Mailable implements ShouldQueue
         return new Content(markdown: 'mail.store-purchase-ready', with: [
             'name' => $this->order->user?->name,
             'title' => $this->order->product_title,
+            'paid' => $this->order->amount > 0,
             'amount' => StoreOrder::money($this->order->amount, $this->order->currency),
             'reference' => $this->order->public_id,
             'url' => SiteLocale::url($this->order->locale ?? 'ar', '/app/purchases'),

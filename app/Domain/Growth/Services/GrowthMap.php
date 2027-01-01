@@ -7,6 +7,7 @@ use App\Domain\Content\Models\ContentItem;
 use App\Domain\Lab\Models\Tool;
 use App\Domain\Store\Models\StoreProduct;
 use App\Models\User;
+use App\Support\FreeMode;
 use App\Support\Markdown;
 use Illuminate\Support\Facades\DB;
 
@@ -136,7 +137,7 @@ class GrowthMap
             $items['course:'.$course->slug] = ['مسار', $course->title, $course->lessons_count.' دروس، وكل درس ينتهي بأصل لمشروعك', route('academy.show', $course), false];
         }
         foreach (StoreProduct::published()->whereIn('slug', $slugs['store'])->get() as $product) {
-            $items['store:'.$product->slug] = ['مدفوع', $product->title, (string) $product->summary, route('store.show', $product), false];
+            $items['store:'.$product->slug] = [FreeMode::on() ? 'من المتجر' : 'مدفوع', $product->title, (string) $product->summary, route('store.show', $product), false];
         }
 
         return collect($items)->map(fn (array $item, string $ref) => ['ref' => $ref, 'type' => $item[0], 'title' => $item[1], 'description' => $item[2], 'url' => $item[3], 'inside' => $item[4]])->all();

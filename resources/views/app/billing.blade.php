@@ -1,11 +1,11 @@
 @extends('layouts.platform')
-@section('title', 'الاشتراك والأرصدة — أثر')
+@section('title', __('الاشتراك والأرصدة').' — أثر')
 @section('noindex', '1')
 @section('content')
 <section class="app-hero"><div class="shell">
-    <x-athar.breadcrumbs :items="[['لوحتي', route('dashboard')], ['الاشتراك والأرصدة', null]]" />
-    <h1>الاشتراك والأرصدة</h1>
-    <p class="muted">رصيد مساحة عملك وخطتك الحالية، والخطط المتاحة للاشتراك بدفعة مستقلة.</p>
+    <x-athar.breadcrumbs :items="[['لوحتي', route('dashboard')], [__('الاشتراك والأرصدة'), null]]" />
+    <h1>{{ __('الاشتراك والأرصدة') }}</h1>
+    <p class="muted">{{ $freeCredits === null ? 'رصيد مساحة عملك وخطتك الحالية، والخطط المتاحة للاشتراك بدفعة مستقلة.' : 'رصيد مساحة عملك لميزات الذكاء الاصطناعي، بلا اشتراك ولا دفع.' }}</p>
 </div></section>
 <section class="section-tight"><div class="shell">
     <x-athar.flash />
@@ -16,14 +16,15 @@
                 <x-athar.kicker>مساحة العمل</x-athar.kicker>
                 <h2>{{ $workspace->name }}</h2>
                 <p class="price">{{ $workspace->balance }} <span>رصيد متاح</span></p>
-                <ul class="list">
+                @if($freeCredits !== null)<p class="card-desc">يُضاف {{ $freeCredits }} رصيد كل شهر مجانًا، ومعها كل مزايا الخطة الاحترافية: الشهادات وحفظ المشاريع والأصول.</p>
+                @else<ul class="list">
                     <li><span>الخطة</span><strong>{{ ['free' => 'المجانية', 'pro' => 'الاحترافية'][$workspace->subscription->plan ?? 'free'] ?? ($workspace->subscription->plan ?? 'المجانية') }}</strong></li>
                     <li><span>الحالة</span><strong>{{ $ended ? 'انتهت الفترة المدفوعة' : (['active' => 'نشطة', 'canceled' => 'ملغاة', 'cancelled' => 'ملغاة', 'past_due' => 'متأخرة السداد', 'pending' => 'بانتظار الدفع'][$workspace->subscription->status ?? 'active'] ?? ($workspace->subscription->status ?? 'نشطة')) }}</strong></li>
                     @if($workspace->subscription?->ends_at)<li><span>نهاية الفترة</span><span class="when">{{ \Illuminate\Support\Carbon::parse($workspace->subscription->ends_at)->format('Y/m/d') }}</span></li>@endif
-                </ul>
+                </ul>@endif
             </article>
         @endforeach
-        @foreach($plans as $plan)
+        @foreach($freeCredits === null ? $plans : [] as $plan)
             <article class="card featured-plan">
                 <x-athar.kicker>خطة</x-athar.kicker>
                 <h2>{{ $plan->name }}</h2>

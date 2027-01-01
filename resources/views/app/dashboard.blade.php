@@ -15,7 +15,7 @@
         <div class="stat"><b>{{ $stats['lessons'] }}</b><span>درس مكتمل</span></div>
         <div class="stat"><b>{{ $stats['assets'] }}</b><span>أصل محفوظ</span></div>
         <div class="stat"><b>{{ $stats['results'] }}</b><span>نتيجة واقعية مسجّلة</span></div>
-        <div class="stat"><b>{{ $stats['credits'] }}</b><span>رصيد متبقٍ · {{ $subscription ? 'الخطة الاحترافية' : 'الخطة المجانية' }} · <a href="{{ route('app.billing') }}">الفوترة</a></span></div>
+        <div class="stat"><b>{{ $stats['credits'] }}</b><span>رصيد متبقٍ · {{ \App\Support\FreeMode::on() ? 'كل المزايا مجانية' : ($subscription ? 'الخطة الاحترافية' : 'الخطة المجانية') }} · <a href="{{ route('app.billing') }}">{{ \App\Support\FreeMode::on() ? 'الأرصدة' : 'الفوترة' }}</a></span></div>
     </div>
     <div class="dash-grid">
         <div class="stack" style="gap:24px">

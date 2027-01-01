@@ -4,7 +4,7 @@
 @section('og_type', 'product')
 @section('canonical', route('store.show', $product))
 @section('content')
-<x-athar.schema :data="['@type' => $product->isService() ? 'Service' : 'Product', 'name' => $product->text('title'), 'description' => $product->text('summary'), 'url' => route('store.show', $product), 'brand' => ['@type' => 'Brand', 'name' => __('أثر')], 'offers' => ['@type' => 'Offer', 'price' => number_format($product->amountDue() / 100, 2, '.', ''), 'priceCurrency' => $product->currency, ...($product->onSale() ? ['priceValidUntil' => \App\Support\Sale::endsAt()->toDateString()] : []), 'availability' => $paymentsEnabled && $hasCapacity ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', 'url' => route('store.show', $product)]]" />
+<x-athar.schema :data="['@type' => $product->isService() ? 'Service' : 'Product', 'name' => $product->text('title'), 'description' => $product->text('summary'), 'url' => route('store.show', $product), 'brand' => ['@type' => 'Brand', 'name' => __('أثر')], 'offers' => ['@type' => 'Offer', 'price' => number_format($product->amountDue() / 100, 2, '.', ''), 'priceCurrency' => $product->currency, ...($product->onSale() ? ['priceValidUntil' => \App\Support\Sale::endsAt()->toDateString()] : []), 'availability' => ($free || $paymentsEnabled) && $hasCapacity ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', 'url' => route('store.show', $product)]]" />
 <section class="page-hero"><div class="shell"><x-athar.breadcrumbs :items="[[__('المتجر'), route('store.index')], [$product->text('title'), null]]" /><h1>{{ $product->text('title') }}</h1><p>{{ $product->text('summary') }}</p></div></section>
 <section class="section-tight"><div class="shell">
 <x-athar.flash />
@@ -25,7 +25,7 @@
             <p class="small muted">{{ $product->isService() ? __('لديك طلب مفتوح لهذه الخدمة.') : __('هذه الحزمة ضمن مشترياتك.') }}</p>
         @elseif(! $hasCapacity)
             <p>{{ __('اكتمل عدد الطلبات التي نستطيع تنفيذها الآن. عُد بعد أيام.') }}</p>
-        @elseif($paymentsEnabled)
+        @elseif($free || $paymentsEnabled)
             @if($product->sampleHtml() || $product->slug === 'pricing-profit-kit')<a class="btn btn-secondary" href="#sample">{{ __('شاهد النموذج أولاً') }}</a>@endif
             <a class="btn btn-primary" href="{{ route('app.store.checkout', $product) }}">{{ $product->isService() ? __('أجب عن الأسئلة ثم ادفع') : __('اشترِ الحزمة') }}</a>
             @guest<p class="small muted">{{ __('ستسجّل الدخول أولاً، ليبقى ما تشتريه محفوظاً في حسابك.') }}</p>@endguest
@@ -33,7 +33,7 @@
             <a class="btn btn-primary" href="{{ route('contact', ['product' => $product->slug]) }}">{{ $product->isService() ? __('اطلب الخدمة') : __('اطلب الحزمة') }}</a>
             <p class="small muted">{{ __('الدفع الإلكتروني لم يُفعّل بعد. أرسل طلبك دون دفع، وهو لا يلزمك بشيء، وسنرد على بريدك بالخطوة التالية.') }}</p>
         @endif
-        <p class="small muted"><a href="{{ route('terms') }}#store-refunds">{{ __('اقرأ سياسة الاسترداد') }}</a></p>
+        @if(! $free)<p class="small muted"><a href="{{ route('terms') }}#store-refunds">{{ __('اقرأ سياسة الاسترداد') }}</a></p>@endif
         @if($product->files->isNotEmpty())<h2 class="card-title">{{ __('الملفات') }}</h2>
         <ul class="list">@foreach($product->files as $file)<li><span dir="auto">{{ $file->name }}</span><span class="muted small">{{ $file->extension() }} · {{ $file->humanSize() }}</span></li>@endforeach</ul>@endif
     </aside>

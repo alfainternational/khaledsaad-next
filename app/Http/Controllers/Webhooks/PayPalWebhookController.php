@@ -7,6 +7,7 @@ use App\Domain\Commerce\Services\PayPalClient;
 use App\Domain\Store\Models\StoreOrder;
 use App\Domain\Store\Services\SettleStoreOrder;
 use App\Http\Controllers\Controller;
+use App\Support\FreeMode;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -109,6 +110,9 @@ class PayPalWebhookController extends Controller
         $paypalOrderId = (string) ($resource['id'] ?? '');
         if ($paypalOrderId === '') {
             return 'approved order is missing id';
+        }
+        if (FreeMode::on()) {
+            return 'site is free: approved order not captured, buyer not charged';
         }
         if ($storeOrder = StoreOrder::query()->where('provider_checkout_id', $paypalOrderId)->first()) {
             return $this->captureStoreOrder($storeOrder, $paypal);

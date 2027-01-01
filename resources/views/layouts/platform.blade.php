@@ -47,6 +47,7 @@
 @if($viewer->impersonating())
 <div class="preview-banner" data-impersonation>تعرض المنصة الآن كالمستخدم «{{ $viewer->user()->name }}» — <form method="post" action="{{ route('admin.impersonation.stop') }}">@csrf<button type="submit">إنهاء</button></form></div>
 @endif
+@php($free = \App\Support\FreeMode::on())
 @php($storeOpen = \App\Domain\Store\Models\StoreProduct::anyPublished())
 @if(empty($compactLayout))@include('partials.sale-banner')@endif
 <header class="site-header"><div class="shell nav-wrap">
@@ -64,20 +65,20 @@
         @endif
         @if($en)@if($storeOpen)<a href="{{ route('store.index') }}" @if(request()->routeIs('store.*', 'app.store.*')) aria-current="page" @endif>Store</a>@endif
         <a href="{{ route('about') }}" @if(request()->routeIs('about')) aria-current="page" @endif>About</a>@endif
-        @if($viewer->isMember())<a class="btn btn-primary mobile-only" href="{{ route($en ? 'app.purchases.index' : 'dashboard') }}">{{ $en ? 'My purchases' : 'لوحتي' }}</a>@else<a class="btn btn-primary mobile-only" href="{{ $en ? route('store.index') : route('login') }}">{{ $en ? 'See services' : 'حسابي' }}</a>@endif
+        @if($viewer->isMember())<a class="btn btn-primary mobile-only" href="{{ route($en ? 'app.purchases.index' : 'dashboard') }}">{{ $en ? __('مشترياتي') : 'لوحتي' }}</a>@else<a class="btn btn-primary mobile-only" href="{{ $en ? route('store.index') : route('login') }}">{{ $en ? 'See services' : 'حسابي' }}</a>@endif
     </nav>
     <div class="nav-actions">
         <a class="lang-switch" href="{{ \App\Support\SiteLocale::switchUrl(request()) }}" lang="{{ $en ? 'ar' : 'en' }}" hreflang="{{ $en ? 'ar' : 'en' }}">{{ $en ? 'العربية' : 'English' }}</a>
         @if(! $en)<button class="icon-btn search-open" type="button" aria-label="بحث" aria-controls="search-layer" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>@endif
         <button class="icon-btn theme-toggle" type="button" aria-label="{{ __('تبديل الوضع الداكن') }}" aria-pressed="false"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
         @if($viewer->isMember())
-            <a class="btn btn-secondary nav-cta" href="{{ route($en ? 'app.purchases.index' : 'dashboard') }}">{{ $en ? 'My purchases' : 'لوحتي' }}</a>
+            <a class="btn btn-secondary nav-cta" href="{{ route($en ? 'app.purchases.index' : 'dashboard') }}">{{ $en ? __('مشترياتي') : 'لوحتي' }}</a>
             <details class="account-menu"><summary aria-label="{{ __('قائمة الحساب') }}"><span class="initial" aria-hidden="true">{{ mb_substr($viewer->user()->name, 0, 1) }}</span><span class="name">{{ Str::limit($viewer->user()->name, 18) }} ▾</span></summary><div class="menu">
                 @if($en)
-                <a href="{{ route('app.purchases.index') }}">My purchases</a><a href="{{ route('profile.edit') }}">Account</a>
+                <a href="{{ route('app.purchases.index') }}">{{ __('مشترياتي') }}</a><a href="{{ route('profile.edit') }}">Account</a>
                 @else
                 @php($menuProject = \App\Domain\Workspace\Models\Project::query()->whereIn('workspace_id', $viewer->user()->workspaces()->pluck('workspaces.id'))->orderBy('id')->first())
-                <a href="{{ route('dashboard') }}">لوحتي</a><a href="{{ route('app.progress') }}">تقدمي</a><a href="{{ route('app.outputs.index') }}">أصولي</a><a href="{{ route('app.watch') }}">مراقبة المنافسين</a><a href="{{ $menuProject ? route('app.projects.show', $menuProject) : route('dashboard').'#projects' }}">مشروعي</a><a href="{{ route('profile.edit') }}">الحساب</a>@if($storeOpen)<a href="{{ route('app.purchases.index') }}">مشترياتي</a>@endif<a href="{{ route('app.billing') }}">الاشتراك والأرصدة</a>
+                <a href="{{ route('dashboard') }}">لوحتي</a><a href="{{ route('app.progress') }}">تقدمي</a><a href="{{ route('app.outputs.index') }}">أصولي</a><a href="{{ route('app.watch') }}">مراقبة المنافسين</a><a href="{{ $menuProject ? route('app.projects.show', $menuProject) : route('dashboard').'#projects' }}">مشروعي</a><a href="{{ route('profile.edit') }}">الحساب</a>@if($storeOpen)<a href="{{ route('app.purchases.index') }}">{{ __('مشترياتي') }}</a>@endif<a href="{{ route('app.billing') }}">{{ __('الاشتراك والأرصدة') }}</a>
                 @endif
                 @if($viewer->isStaff())<a href="{{ route('admin.index') }}">غرفة التحكم</a>@endif
                 <form method="post" action="{{ route('logout') }}">@csrf<button type="submit">{{ __('تسجيل الخروج') }}</button></form>
@@ -96,15 +97,15 @@
 <footer class="auth-footer"><a href="{{ route('home') }}">{{ __('أثر · خالد سعد') }}</a><a href="{{ route('contact') }}">{{ __('تواصل معنا') }}</a><span>© {{ date('Y') }} {{ __('أثر') }}</span></footer>
 @else
 <footer class="site-footer"><div class="shell"><div class="footer-grid">
-    <div><a class="brand brand-light" href="{{ route('home') }}"><span class="brand-mark">أ</span><span>{{ __('أثر') }}</span></a><p>{{ $en ? 'Written marketing and pricing work for small businesses and freelancers, with the price and delivery time stated up front.' : 'منصة عملية لبناء المشاريع والتسويق والذكاء الاصطناعي.' }}</p><p><strong>{{ __('تعلّم. طبّق. قِس الأثر.') }}</strong></p></div>
+    <div><a class="brand brand-light" href="{{ route('home') }}"><span class="brand-mark">أ</span><span>{{ __('أثر') }}</span></a><p>{{ $en ? ($free ? 'Free written marketing and pricing work for small businesses and freelancers, with the delivery time stated up front.' : 'Written marketing and pricing work for small businesses and freelancers, with the price and delivery time stated up front.') : 'منصة عملية لبناء المشاريع والتسويق والذكاء الاصطناعي.' }}</p><p><strong>{{ __('تعلّم. طبّق. قِس الأثر.') }}</strong></p></div>
     @if($en)
     <div><h2>Services</h2>@if($storeOpen)<a href="{{ route('store.index') }}">Store</a>@endif<a href="{{ route('contact') }}">Contact</a><a href="{{ route('about') }}">About</a></div>
     <div><h2>In Arabic</h2><a href="{{ route('academy.index') }}">Academy</a><a href="{{ route('tools.index') }}">Tools</a><a href="{{ route('resources') }}">Free templates</a><a href="{{ route('articles.index') }}">Magazine</a></div>
-    <div><h2>Policies</h2><a href="{{ route('terms') }}">Terms</a><a href="{{ route('terms') }}#store-refunds">Refunds</a><a href="{{ route('privacy') }}">Privacy</a></div>
+    <div><h2>Policies</h2><a href="{{ route('terms') }}">Terms</a>@if(! $free)<a href="{{ route('terms') }}#store-refunds">Refunds</a>@endif<a href="{{ route('privacy') }}">Privacy</a></div>
     @else
     <div><h2>طوّر مشروعك</h2><a href="{{ route('tools.index') }}">الأدوات</a>@if($storeOpen)<a href="{{ route('store.index') }}">الخدمات والحزم</a>@endif<a href="{{ route('assess.start') }}">التشخيص</a><a href="{{ route('dashboard') }}">لوحة مشروعي</a><a href="{{ route('weekly.show') }}">أثر الأسبوعي</a></div>
     <div><h2>المعرفة</h2><a href="{{ route('academy.index') }}">الأكاديمية</a><a href="{{ route('resources') }}">الموارد والقوالب</a><a href="{{ route('articles.index') }}">المجلة</a><a href="{{ route('insights.index') }}">الرؤى العالمية</a><a href="{{ route('news.index') }}">الأخبار</a><a href="{{ route('case-studies.index') }}">دراسات الحالة</a><a href="{{ route('research.index') }}">الأبحاث</a><a href="{{ route('glossary.index') }}">القاموس</a></div>
-    <div><h2>المنصة</h2><a href="{{ route('about') }}">عن أثر</a><a href="{{ route('pricing') }}">الخطط والأسعار</a><a href="{{ route('contact') }}">تواصل معنا</a><a href="{{ route('privacy') }}">الخصوصية</a><a href="{{ route('terms') }}">الشروط</a><a href="{{ route('feed') }}">RSS</a><a href="{{ route('llms') }}">llms.txt</a></div>
+    <div><h2>المنصة</h2><a href="{{ route('about') }}">عن أثر</a><a href="{{ route('pricing') }}">{{ $free ? 'مجاني بالكامل' : 'الخطط والأسعار' }}</a><a href="{{ route('contact') }}">تواصل معنا</a><a href="{{ route('privacy') }}">الخصوصية</a><a href="{{ route('terms') }}">الشروط</a><a href="{{ route('feed') }}">RSS</a><a href="{{ route('llms') }}">llms.txt</a></div>
     @endif
     <nav aria-label="{{ __('تابع أثر') }}"><h2>{{ __('تابع أثر') }}</h2>@foreach(config('platform.social') as $socialName => $socialUrl)<a href="{{ $socialUrl }}" rel="me noopener" target="_blank">{{ __($socialName) }}</a>@endforeach</nav>
 </div>
@@ -114,7 +115,7 @@
 <p class="small" style="margin:6px 0 0"><a href="{{ route('weekly.show') }}">اختر مواضيعك وشاهد الرسائل قبل الاشتراك</a></p>
 </div>@endif
 <x-athar.currency-picker />
-<div class="footer-bottom"><span>© {{ date('Y') }} {{ __('أثر — خالد سعد') }}</span><span>{{ $en ? 'Prices are set in US dollars.' : 'محتوى عربي أصيل ومصادر عالمية مُراجعة.' }}</span></div></div></footer>
+<div class="footer-bottom"><span>© {{ date('Y') }} {{ __('أثر — خالد سعد') }}</span><span>{{ $en ? ($free ? 'Everything here is free right now.' : 'Prices are set in US dollars.') : 'محتوى عربي أصيل ومصادر عالمية مُراجعة.' }}</span></div></div></footer>
 @endif
 <script nonce="{{ $cspNonce }}">
 (function(){

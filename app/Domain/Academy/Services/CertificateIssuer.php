@@ -6,6 +6,7 @@ use App\Domain\Academy\Models\Certificate;
 use App\Domain\Academy\Models\Course;
 use App\Domain\Academy\Models\RealWorldCheckin;
 use App\Models\User;
+use App\Support\FreeMode;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -33,6 +34,9 @@ class CertificateIssuer
     /** The paid-plan gate: an active subscription on any of the learner's workspaces that has not ended. */
     public function hasPaidPlan(User $user): bool
     {
+        if (FreeMode::on()) {
+            return true;
+        }
         $workspaceIds = $user->workspaces()->pluck('workspaces.id');
         if ($workspaceIds->isEmpty()) {
             return false;

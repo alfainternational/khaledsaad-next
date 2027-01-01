@@ -23,7 +23,7 @@ final class Sale
     {
         $start = self::startsAt();
 
-        return $start !== null && now()->greaterThanOrEqualTo($start) && now()->lessThan(self::endsAt());
+        return ! FreeMode::on() && $start !== null && now()->greaterThanOrEqualTo($start) && now()->lessThan(self::endsAt());
     }
 
     public static function percent(): int
@@ -34,6 +34,10 @@ final class Sale
     /** The amount to charge now, in minor units. */
     public static function price(int $minor): int
     {
+        if (FreeMode::on()) {
+            return 0;
+        }
+
         return self::active() ? (int) round($minor * (100 - self::percent()) / 100) : $minor;
     }
 

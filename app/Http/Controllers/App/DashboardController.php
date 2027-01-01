@@ -12,9 +12,11 @@ use App\Domain\Assessment\Services\RemeasureLoop;
 use App\Domain\Academy\Services\CertificateIssuer;
 use App\Domain\Academy\Services\ProgressService;
 use App\Domain\Assessment\Services\Catalog;
+use App\Domain\Commerce\Services\CreditLedger;
 use App\Domain\Insights\Models\LearnerEvent;
 use App\Domain\Lab\Models\ToolOutput;
 use App\Http\Controllers\Controller;
+use App\Support\FreeMode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -37,6 +39,7 @@ class DashboardController extends Controller
         $checkins = RealWorldCheckin::query()->where('user_id', $user->id)->with('lesson.course')->latest()->get();
         $pending = $checkins->where('mode', 'commit')->whereNull('recorded_at');
         $completedCount = DB::table('activity_completions')->where('user_id', $user->id)->whereNotNull('lesson_id')->count();
+        $workspaces->each(fn ($workspace) => app(CreditLedger::class)->grantFreeMonth($workspace));
         $balance = (int) DB::table('credit_entries')->whereIn('workspace_id', $workspaceIds)->sum('amount');
         // The paid plan counts only while its period is live; otherwise the dashboard says «مجاني».
         $subscription = DB::table('subscriptions')->whereIn('workspace_id', $workspaceIds)->where('status', 'active')->where('plan', '!=', 'free')
@@ -95,6 +98,10 @@ class DashboardController extends Controller
         $completed = DB::table('activity_completions')->join('lessons', 'lessons.id', '=', 'activity_completions.lesson_id')
             ->join('courses', 'courses.id', '=', 'lessons.course_id')->where('activity_completions.user_id', $user->id)
             ->orderByDesc('activity_completions.completed_at')->get(['lessons.title as lesson', 'courses.title as course', 'courses.slug as course_slug', 'lessons.slug as lesson_slug', 'activity_completions.completed_at']);
+        // Certificates earned before the site became free were waiting for a paid plan.
+        if (FreeMode::on()) {
+            app(CertificateIssuer::class)->issuePending($user);
+        }
         $certificates = DB::table('certificates')->join('courses', 'courses.id', '=', 'certificates.course_id')->where('certificates.user_id', $user->id)->get(['courses.title', 'certificates.verification_code', 'certificates.issued_at', 'certificates.revoked_at']);
         $realResults = RealWorldCheckin::query()->where('user_id', $user->id)->where('mode', 'commit')->whereNotNull('recorded_at')->count();
         // Earned (all lessons + real result) but held by the plan gate (blueprint §4.13): shown with the upgrade link.

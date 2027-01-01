@@ -9,6 +9,7 @@ use App\Domain\Store\Services\ServiceBrief;
 use App\Domain\Store\Services\SettleStoreOrder;
 use App\Domain\Store\Services\StoreFunnel;
 use App\Http\Controllers\Controller;
+use App\Support\FreeMode;
 use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
@@ -35,10 +36,10 @@ class StoreCheckoutController extends Controller
             return $this->full($product);
         }
 
-        return view('site.store.checkout', ['product' => $product->load('files'), 'paymentsEnabled' => $paypal->isConfigured(), 'answers' => ServiceBrief::draft($request->user()->id, $product)]);
+        return view('site.store.checkout', ['product' => $product->load('files'), 'paymentsEnabled' => $paypal->acceptsPayments(), 'free' => FreeMode::on(), 'answers' => ServiceBrief::draft($request->user()->id, $product)]);
     }
 
-    public function store(Request $request, StoreProduct $product, PayPalClient $paypal, StoreFunnel $funnel): RedirectResponse
+    public function store(Request $request, StoreProduct $product, PayPalClient $paypal, StoreFunnel $funnel, SettleStoreOrder $settle): RedirectResponse
     {
         abort_unless($product->isPublished(), 404);
         if ($product->ownedBy($request->user())) {
@@ -47,7 +48,13 @@ class StoreCheckoutController extends Controller
         if (! $product->hasCapacity()) {
             return $this->full($product);
         }
-        if (! $paypal->isConfigured()) {
+        if (FreeMode::on()) {
+            $funnel->track($request, 'store.checkout', $product);
+            $order = $settle->free($request->user(), $product, $product->isService() ? ServiceBrief::validated($request, $product) : null, StoreFunnel::source($request));
+
+            return $order ? redirect()->route('app.purchases.index')->with('status', $this->paidMessage($order)) : $this->full($product);
+        }
+        if (! $paypal->acceptsPayments()) {
             return back()->withErrors(['payment' => 'الدفع عبر PayPal غير مفعّل حالياً. تواصل مع الدعم.']);
         }
 
@@ -98,6 +105,10 @@ class StoreCheckoutController extends Controller
             return $purchases->with('status', $this->paidMessage($order));
         }
 
+        if (FreeMode::on()) {
+            return redirect()->route('app.store.checkout', $order->product)->with('info', 'صار كل شيء مجانيًا، فلم نكمل الدفع ولم يُخصم منك شيء. أكمل طلبك من هنا.');
+        }
+
         try {
             $captured = $paypal->captureOrder($order->provider_checkout_id);
             $capture = PayPalClient::completedCapture($captured);
@@ -141,6 +152,9 @@ class StoreCheckoutController extends Controller
 
     private function paidMessage(StoreOrder $order): string
     {
+        if ($order->amount === 0) {
+            return $order->isService() ? 'وصلنا طلبك وإجاباتك. بدأنا العمل، وموعد التسليم مكتوب أدناه.' : 'ملفاتك جاهزة للتنزيل.';
+        }
         if ($order->isService() && $order->refresh()->brief_at) {
             return 'تم الدفع ووصلتنا إجاباتك. بدأنا العمل، وموعد التسليم مكتوب أدناه.';
         }

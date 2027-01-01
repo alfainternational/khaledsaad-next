@@ -6,6 +6,7 @@ use App\Domain\Commerce\Services\PayPalClient;
 use App\Domain\Store\Models\StoreProduct;
 use App\Domain\Store\Services\StoreFunnel;
 use App\Http\Controllers\Controller;
+use App\Support\FreeMode;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -26,7 +27,8 @@ class StoreController extends Controller
             'product' => $product->load('files'),
             'owned' => $product->ownedBy($request->user()),
             'hasCapacity' => $product->hasCapacity(),
-            'paymentsEnabled' => $paypal->isConfigured(),
+            'paymentsEnabled' => $paypal->acceptsPayments(),
+            'free' => FreeMode::on(),
         ]);
     }
 }

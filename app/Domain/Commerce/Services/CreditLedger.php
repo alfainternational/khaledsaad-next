@@ -3,6 +3,7 @@
 namespace App\Domain\Commerce\Services;
 
 use App\Domain\Workspace\Models\Workspace;
+use App\Support\FreeMode;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -22,8 +23,23 @@ class CreditLedger
         ]);
     }
 
+    /** What the professional plan gives per period; while the site is free every workspace receives it each month. */
+    public static function freeMonthlyCredits(): int
+    {
+        return (int) (DB::table('plans')->where('slug', 'pro')->value('credits') ?? config('services.payments.plans.pro.credits'));
+    }
+
+    public function grantFreeMonth(Workspace $workspace): void
+    {
+        if (FreeMode::on() && ($credits = self::freeMonthlyCredits()) > 0) {
+            $this->record($workspace, 'free-month:'.now()->format('Y-m').':'.$workspace->id, 'grant', $credits, 'رصيد الشهر المجاني');
+        }
+    }
+
     public function balance(Workspace $workspace): int
     {
+        $this->grantFreeMonth($workspace);
+
         return (int) DB::table('credit_entries')->where('workspace_id', $workspace->id)->sum('amount');
     }
 
